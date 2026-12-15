@@ -42,10 +42,14 @@ jobs:
           node --check desktop/renderer.js
       - name: Validar painel web
         run: npm run build
-      - name: Gerar e publicar instalador Windows
+      - name: Gerar instalador Windows
+        if: inputs.publish_release != true
+        run: npm run desktop:build -- --publish never
+      - name: Gerar e publicar Release oficial
+        if: inputs.publish_release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run desktop:build -- --publish ${{ inputs.publish_release == true && 'always' || 'never' }}
+        run: npm run desktop:build
       - name: Publicar instalador como artefato
         uses: actions/upload-artifact@v6
         with:
