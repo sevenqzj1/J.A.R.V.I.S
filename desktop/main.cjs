@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage, session } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage, session, dialog } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const { execFile } = require('node:child_process');
 const path = require('node:path');
 
@@ -71,6 +72,35 @@ let mainWindow;
 let tray;
 let isQuitting = false;
 let installedAppsCache = { expiresAt: 0, apps: null, pending: null };
+
+function configureAutoUpdates() {
+  if (!app.isPackaged || process.platform !== 'win32') return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-available', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('jarvis:update-status', { state: 'downloading' });
+    }
+  });
+  autoUpdater.on('update-downloaded', async (info) => {
+    const result = await dialog.showMessageBox(mainWindow || undefined, {
+      type: 'info',
+      title: 'Atualização do JARVIS disponível',
+      message: `A versão ${info.version} foi baixada.`,
+      detail: 'Reinicie o JARVIS para concluir a instalação. Você também pode continuar usando e atualizar ao sair.',
+      buttons: ['Reiniciar e atualizar', 'Mais tarde'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (result.response === 0) autoUpdater.quitAndInstall();
+  });
+  autoUpdater.on('error', (error) => {
+    console.error('[JARVIS updater]', error?.message || error);
+  });
+  setTimeout(() => autoUpdater.checkForUpdates().catch((error) => {
+    console.error('[JARVIS updater] Falha ao verificar atualizações:', error?.message || error);
+  }), 8000);
+}
 
 function normalize(value) {
   return String(value || '')
@@ -378,6 +408,7 @@ app.whenReady().then(() => {
 
   createWindow();
   createTray();
+  configureAutoUpdates();
   app.on('activate', () => mainWindow ? mainWindow.show() : createWindow());
 });
 
