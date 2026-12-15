@@ -53,5 +53,8 @@
       "createStartMenuShortcut": true
     }
   },
-  "main": "desktop/main.cjs"
+  "main": "desktop/main.cjs",
+  "overrides": {
+    "@supabase/auth-js": "2.120.0"
+  }
 }
