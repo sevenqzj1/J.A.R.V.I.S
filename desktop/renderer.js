@@ -30,7 +30,7 @@ function showStatus(text, state = 'idle') {
 
 function setListening(enabled) {
   listening = enabled;
-  toggleButton.textContent = enabled ? 'Desativar escuta' : 'Ativar escuta';
+  toggleButton.innerHTML = enabled ? '<span class="listen-icon">◉</span> Desativar escuta' : '<span class="listen-icon">◉</span> Ativar escuta';
   toggleButton.classList.toggle('active', enabled);
   if (!enabled) {
     clearTimeout(restartTimer);
@@ -152,3 +152,9 @@ if (!SpeechRecognition) {
   toggleButton.disabled = true;
   showStatus('Reconhecimento de voz indisponível neste ambiente.', 'error');
 }
+
+
+// Atalhos visuais executam o mesmo fluxo validado usado pelos comandos de voz.
+document.querySelectorAll('[data-command]').forEach((button) => {
+  button.addEventListener('click', () => runCommand(button.dataset.command || ''));
+});
