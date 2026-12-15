@@ -140,3 +140,27 @@ button:focus-visible, input:focus-visible {
  .integrationgrid .service-card { min-height:185px; }
  .service-hero { align-items:flex-start; }
 }
+
+
+/* Task manager: filters, completion states and keyboard-friendly controls */
+.task-filters { display:flex; flex-wrap:wrap; gap:7px; margin:14px 0; }
+.task-filters button { border:1px solid rgba(100,172,200,.22); border-radius:999px; padding:7px 13px; background:rgba(4,22,36,.7); color:#91afbf; font-size:11px; }
+.task-filters button:hover,.task-filters button.active { border-color:#35c8e5; background:rgba(22,119,148,.2); color:#baf4ff; }
+.task-list { display:flex; flex-direction:column; gap:7px; }
+.task-row { min-height:48px; display:flex; align-items:center; gap:12px; padding:9px 12px; border:1px solid rgba(92,160,190,.16); border-radius:9px; background:rgba(8,30,47,.55); transition:border-color .2s ease,background .2s ease; }
+.task-row:hover { border-color:rgba(69,207,235,.48); background:rgba(12,53,74,.65); }
+.task-row > span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; color:#d8edf5; font-size:12px; }
+.task-row.is-done > span:nth-child(2) { color:#7896a4; text-decoration:line-through; }
+.task-row .task-check { width:23px; height:23px; flex:0 0 23px; display:grid; place-items:center; padding:0; border:1px solid #398ca2; border-radius:7px; background:rgba(9,50,68,.7); color:#69e6c0; }
+.task-row .task-check span { width:7px; height:7px; border-radius:50%; background:#4ecfe8; opacity:.7; }
+.task-row .task-delete { width:30px; height:30px; display:grid; place-items:center; border:0; border-radius:7px; background:transparent; color:#7899a9; }
+.task-row .task-delete:hover { background:rgba(255,90,110,.12); color:#ff9aa9; }
+.task-empty { padding:28px 15px; border:1px dashed rgba(100,172,200,.25); border-radius:9px; color:#8aa8b7; text-align:center; font-size:12px; }
+.task-footnote { margin:16px 0 0; color:#7798a9; font-size:10px; line-height:1.6; }
+.searchbox:focus-within { border-color:#42d8f0; box-shadow:0 0 0 3px rgba(66,216,240,.09); }
+.searchbox kbd { white-space:nowrap; border:1px solid rgba(120,170,190,.24); border-radius:4px; padding:2px 5px; color:#85a9b9; font-size:9px; }
+@media(max-width:650px) {
+  .task-add { flex-direction:column; }
+  .task-add .primary { min-height:40px; }
+  .task-row { padding:9px; }
+}
