@@ -163,7 +163,7 @@ function Orb({ listening, busy }: { listening: boolean; busy: boolean }) {
 
   return <canvas
     ref={canvasRef}
-    className="orb-canvas"
+    className="orb"
     onMouseMove={event => {
       const rect = event.currentTarget.getBoundingClientRect()
       pointer.current = { x: (event.clientX - rect.left) / rect.width - 0.5, y: (event.clientY - rect.top) / rect.height - 0.5 }
