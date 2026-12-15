@@ -9,7 +9,9 @@ import {
 } from 'lucide-react'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+const supabaseKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined
+const loginEmail = import.meta.env.VITE_JARVIS_LOGIN_EMAIL as string | undefined
+const loginUsername = (import.meta.env.VITE_JARVIS_LOGIN_USERNAME || 'thiago18') as string
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null
 
 type Integration = { name: string; detail: string; icon: typeof Github; color: string; status: string; action?: string }
@@ -100,16 +102,38 @@ function Orb({ listening, busy }: { listening: boolean; busy: boolean }) {
 }
 
 function Login({ onLogin }: { onLogin: () => void }) {
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setError(''); setLoading(true)
-    if (!supabase) { setLoading(false); setError('Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no Render para ativar o login seguro.'); return }
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    setLoading(false)
-    if (error) setError(error.message); else onLogin()
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
+    if (!supabase) {
+      setLoading(false)
+      setError('A conexão segura com o Supabase não está configurada. Verifique as variáveis do Render.')
+      return
+    }
+
+    const value = identifier.trim().toLowerCase()
+    const email = value === loginUsername.toLowerCase() ? loginEmail : value
+    if (!email) {
+      setLoading(false)
+      setError('O usuário está configurado, mas falta definir VITE_JARVIS_LOGIN_EMAIL no Render.')
+      return
+    }
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) setError('Não foi possível entrar. Confira o usuário/e-mail e a senha.')
+      else onLogin()
+    } catch {
+      setError('Falha de comunicação com o serviço de autenticação. Tente novamente.')
+    } finally {
+      setLoading(false)
+    }
   }
   const oauth = async (provider: 'github' | 'google') => {
     if (!supabase) { setError('Configure o Supabase Auth para habilitar este provedor.'); return }
@@ -120,13 +144,12 @@ function Login({ onLogin }: { onLogin: () => void }) {
     <div className="brand-mark large"><Radio size={28}/></div><div className="eyebrow">PERSONAL AI SYSTEM</div>
     <h1>JARVIS<span>.</span></h1><p className="login-sub">Seu centro de comando inteligente</p>
     <div className="login-divider"><span>ACESSO SEGURO</span></div>
-    <form onSubmit={submit}><label>E-MAIL</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="seu@email.com" required/><label>SENHA</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Sua senha" required/><button className="primary full" disabled={loading}>{loading ? 'AUTENTICANDO...' : 'ENTRAR NO SISTEMA'} <LockKeyhole size={16}/></button></form>
+    <form onSubmit={submit}><label>USUÁRIO OU E-MAIL</label><input type="text" autoComplete="username" value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder={loginUsername} required/><label>SENHA</label><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Sua senha" required/><button className="primary full" disabled={loading}>{loading ? 'AUTENTICANDO...' : 'ENTRAR NO SISTEMA'} <LockKeyhole size={16}/></button></form>
     <div className="or"><span>OU CONTINUE COM</span></div><div className="oauth-row"><button onClick={()=>oauth('github')}><Github size={17}/> GitHub</button><button onClick={()=>oauth('google')}><Globe2 size={17}/> Google</button></div>
-    {error && <div className="login-error">{error}</div>}
+    {error && <div className="login-error" role="alert">{error}</div>}
     <div className="login-foot"><ShieldCheck size={14}/> Autenticação gerenciada pelo Supabase</div>
   </div><div className="login-corner">J.A.R.V.I.S // COMMAND CENTER v1.0</div></main>
 }
-
 export default function App() {
   const [session, setSession] = useState<boolean>(false)
   const [page, setPage] = useState('Command Center')
