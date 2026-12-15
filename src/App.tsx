@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import {
   Activity, Bot, BrainCircuit, CalendarDays, Check, ChevronDown, CircleHelp, Cloud,
   Code2, Command, Cpu, Database, Github, Globe2, LayoutDashboard, LockKeyhole,
-  Mail, Menu, MessageSquare, Mic, Monitor, Network, Play, Plus, Search, Send,
+  Mail, Menu, MessageSquare, Mic, Monitor, Network, Play, Plus, Search, Send, Volume2, VolumeX,
   Settings, ShieldCheck, Sparkles, Terminal, Unplug, Workflow, X, Zap, Bell,
   FolderGit2, ExternalLink, LogOut, KeyRound, Radio, Clock3, ListTodo, Eye
 } from 'lucide-react'
@@ -141,6 +141,11 @@ export default function App() {
   const [session, setSession] = useState<boolean>(false)
   const [page, setPage] = useState('Command Center')
   const [listening, setListening] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
+  const [voiceName, setVoiceName] = useState(() => localStorage.getItem('jarvis.voice') || 'Charon')
+  const voiceAudioRef = useRef<HTMLAudioElement | null>(null)
+  const voiceUrlRef = useRef<string | null>(null)
+  const recognitionRef = useRef<any>(null)
   const [busy, setBusy] = useState(false)
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState('')
@@ -163,17 +168,58 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('jarvis.tasks', JSON.stringify(tasks)) } catch { setNotice('Não foi possível salvar as tarefas neste navegador.') } }, [tasks])
   useEffect(() => { try { localStorage.setItem('jarvis.completedTasks', JSON.stringify(completedTasks)) } catch { setNotice('Não foi possível salvar o estado das tarefas.') } }, [completedTasks])
   useEffect(() => { try { localStorage.setItem('jarvis.messages', JSON.stringify(messages)) } catch { setNotice('O histórico não pôde ser salvo neste navegador.') } }, [messages])
+  useEffect(() => { localStorage.setItem('jarvis.voice', voiceName) }, [voiceName])
+  useEffect(() => () => { voiceAudioRef.current?.pause(); if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current); recognitionRef.current?.stop() }, [])
   useEffect(() => { const onKey = (event: KeyboardEvent) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); searchRef.current?.focus() } if (event.key === 'Escape') setMobileNav(false) }; window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey) }, [])
   const date = useMemo(() => new Intl.DateTimeFormat('pt-BR', { weekday:'long', day:'2-digit', month:'long', year:'numeric' }).format(clock), [clock])
   const send = () => { if (!message.trim()) return; setMessages(m=>[...m, message.trim()]); setMessage(''); setNotice('Mensagem registrada. Conecte um provedor de IA para ativar respostas inteligentes.'); setTimeout(()=>setNotice(''), 5000) }
   const startVoice = () => {
+    if (listening) { recognitionRef.current?.stop(); setListening(false); return }
     const Speech = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-    if (!Speech) { setNotice('Reconhecimento de voz não disponível neste navegador.'); return }
-    const recognition = new Speech(); recognition.lang = 'pt-BR'; recognition.interimResults = false
-    recognition.onstart = () => setListening(true); recognition.onend = () => setListening(false)
-    recognition.onresult = (e: any) => { const text = e.results[0][0].transcript; setMessage(text); setNotice('Voz reconhecida. Revise e envie o comando.') }
-    recognition.onerror = () => { setListening(false); setNotice('Não foi possível acessar o microfone.') }
-    recognition.start()
+    if (!Speech) { setNotice('Reconhecimento de voz não disponível neste navegador. Use Chrome ou Edge atualizado.'); return }
+    const recognition = new Speech()
+    recognition.lang = 'pt-BR'; recognition.interimResults = false; recognition.continuous = false
+    recognitionRef.current = recognition
+    recognition.onstart = () => setListening(true)
+    recognition.onend = () => { setListening(false); recognitionRef.current = null }
+    recognition.onresult = (e: any) => { const spoken = e.results?.[0]?.[0]?.transcript || ''; if (spoken) { setMessage(spoken); setNotice('Voz reconhecida. Revise o comando antes de enviar.') } }
+    recognition.onerror = (e: any) => { setListening(false); recognitionRef.current = null; setNotice(e.error === 'not-allowed' ? 'Permita o acesso ao microfone nas configurações do navegador.' : 'Não foi possível reconhecer a fala. Tente novamente.') }
+    try { recognition.start() } catch { setListening(false); setNotice('O microfone já está em uso. Tente novamente.') }
+  }
+  const stopSpeaking = () => {
+    voiceAudioRef.current?.pause()
+    voiceAudioRef.current = null
+    if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current)
+    voiceUrlRef.current = null
+    setSpeaking(false)
+  }
+  const speakText = async (text: string) => {
+    if (!supabase) { setNotice('Conexão com o Supabase indisponível.'); return }
+    if (speaking) { stopSpeaking(); return }
+    const cleanText = text.trim()
+    if (!cleanText) return
+    setBusy(true)
+    setNotice('Gerando áudio com Gemini TTS...')
+    try {
+      const { data, error } = await supabase.functions.invoke('jarvis-voice', { body: { text: cleanText, voice: voiceName } })
+      if (error) throw error
+      if (!data?.audioBase64) throw new Error(data?.error || 'O serviço não retornou áudio.')
+      const binary = atob(data.audioBase64)
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+      const blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' })
+      const url = URL.createObjectURL(blob)
+      voiceUrlRef.current = url
+      const audio = new Audio(url)
+      voiceAudioRef.current = audio
+      audio.onended = () => { if (voiceUrlRef.current === url) { URL.revokeObjectURL(url); voiceUrlRef.current = null; voiceAudioRef.current = null; setSpeaking(false) } }
+      audio.onerror = () => { setSpeaking(false); setNotice('Não foi possível reproduzir o áudio gerado.') }
+      await audio.play()
+      setSpeaking(true)
+      setNotice('JARVIS falando.')
+    } catch (error: any) {
+      setNotice(error?.message?.includes('GEMINI_API_KEY') ? 'Configure GEMINI_API_KEY nos Secrets do Supabase para ativar a voz.' : (error?.message || 'Falha ao gerar a voz do JARVIS.'))
+    } finally { setBusy(false) }
   }
   const addTask = () => { const value = newTask.trim(); if (!value) return; if (tasks.some(task => task.toLocaleLowerCase() === value.toLocaleLowerCase())) { setNotice('Essa tarefa já existe na lista.'); return } setTasks(t=>[value,...t]); setNewTask(''); setTaskFilter('all'); setNotice('Tarefa salva neste dispositivo.') }
   const toggleTask = (task: string) => setCompletedTasks(current => current.includes(task) ? current.filter(item => item !== task) : [...current, task])
@@ -208,7 +254,7 @@ export default function App() {
             <div className="panel memory"><div className="panel-title">MEMORY INSIGHTS</div><div className="memory-graphic"><div className="wave"><svg viewBox="0 0 260 90"><polyline points="0,53 24,38 45,48 68,20 91,35 112,29 133,57 155,45 178,60 199,34 222,41 244,24 260,30"/></svg></div><div><b>Session memory</b><strong>{messages.length + 1}</strong><small>Interactions</small><b>Tasks</b><strong>{tasks.length}</strong></div></div><button className="text-link" onClick={()=>setPage('Memory')}>Explore memory →</button></div>
             <div className="panel providers"><div className="panel-title">CONNECTED PLATFORMS <span className="muted">0 CONNECTED</span></div><div className="provider-grid">{integrations.slice(0,6).map(p=><button key={p.name} onClick={()=>setPage('Integrations')}><p.icon size={17}/><span>{p.name}</span><small>Not linked</small></button>)}</div><button className="text-link" onClick={()=>setPage('Integrations')}>Manage providers →</button></div>
           </section>
-        </> : page==='Integrations' ? <section className="panel page-panel"><div className="panel-title">INTEGRATION HUB <span className="muted">8 AVAILABLE</span></div><p className="section-desc">Conecte serviços com OAuth e permissões específicas. Integrações locais exigem o agente JARVIS instalado no Windows.</p><div className="integration-grid">{integrations.map(item=><article className="integration-card" key={item.name}><div className="integration-head"><span className={`integration-icon ${item.color}`}><item.icon size={22}/></span><span className="tag">{item.status}</span></div><h3>{item.name}</h3><p>{item.detail}</p><button className="outline small" onClick={()=>connect(item.name)}>Configurar <ExternalLink size={13}/></button></article>)}</div></section> : page==='Tasks' ? <section className="panel page-panel"><div className="panel-title">TASK MANAGER <span className="muted">{tasks.length} TAREFAS · {completedTasks.filter(task=>tasks.includes(task)).length} CONCLUÍDAS</span></div><div className="task-add"><input value={newTask} onChange={e=>setNewTask(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addTask()} placeholder="Descreva uma nova tarefa..." aria-label="Nova tarefa"/><button className="primary" onClick={addTask}><Plus size={16}/> Adicionar</button></div><div className="task-filters" role="group" aria-label="Filtrar tarefas">{(['all','open','done'] as const).map(filter=><button key={filter} className={taskFilter===filter?'active':''} onClick={()=>setTaskFilter(filter)}>{filter==='all'?'Todas':filter==='open'?'Pendentes':'Concluídas'}</button>)}</div><div className="task-list">{visibleTasks.map(task=><div className={`task-row ${completedTasks.includes(task)?'is-done':''}`} key={task}><button className="task-check" aria-label={completedTasks.includes(task)?'Reabrir tarefa':'Concluir tarefa'} onClick={()=>toggleTask(task)}>{completedTasks.includes(task)?<Check size={14}/>:<span/>}</button><span>{task}</span><button className="task-delete" aria-label={`Excluir ${task}`} onClick={()=>removeTask(task)}><X size={15}/></button></div>)}{visibleTasks.length===0&&<div className="task-empty">{tasks.length===0?'Nenhuma tarefa cadastrada. Adicione sua primeira tarefa.':'Nenhuma tarefa encontrada neste filtro.'}</div>}</div><p className="task-footnote">As tarefas são salvas neste navegador. A sincronização entre dispositivos será adicionada com o backend do JARVIS.</p></section> : page==='Conversations' ? <section className="panel page-panel chat-panel"><div className="panel-title">CONVERSATION CONSOLE <span className="muted">LOCAL SESSION</span></div><div className="chat-log"><div className="chat-message jarvis"><span>J</span><p>JARVIS online. O núcleo visual está ativo. Conecte um provedor de IA para habilitar conversas inteligentes.</p></div>{messages.map((m,i)=><div className="chat-message user" key={`${i}-${m}`}><span>T</span><p>{m}</p></div>)}</div><div className="chat-input"><input value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder="Digite um comando para o JARVIS..."/><button onClick={send}><Send size={17}/></button><button onClick={startVoice}><Mic size={17}/></button></div></section> : <section className="panel page-panel"><div className="panel-title">{page.toUpperCase()} <span className="muted">MODULE</span></div><div className="empty-state"><div className="empty-icon"><Sparkles size={28}/></div><h3>{page} module</h3><p>Esta área está preparada na interface. A funcionalidade completa será ativada conforme as integrações e os serviços de backend forem configurados.</p><button className="outline" onClick={()=>setPage('Integrations')}>Ver integrações disponíveis</button></div></section>}
+        </> : page==='Integrations' ? <section className="panel page-panel"><div className="panel-title">INTEGRATION HUB <span className="muted">8 AVAILABLE</span></div><p className="section-desc">Conecte serviços com OAuth e permissões específicas. Integrações locais exigem o agente JARVIS instalado no Windows.</p><div className="integration-grid">{integrations.map(item=><article className="integration-card" key={item.name}><div className="integration-head"><span className={`integration-icon ${item.color}`}><item.icon size={22}/></span><span className="tag">{item.status}</span></div><h3>{item.name}</h3><p>{item.detail}</p><button className="outline small" onClick={()=>connect(item.name)}>Configurar <ExternalLink size={13}/></button></article>)}</div></section> : page==='Tasks' ? <section className="panel page-panel"><div className="panel-title">TASK MANAGER <span className="muted">{tasks.length} TAREFAS · {completedTasks.filter(task=>tasks.includes(task)).length} CONCLUÍDAS</span></div><div className="task-add"><input value={newTask} onChange={e=>setNewTask(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addTask()} placeholder="Descreva uma nova tarefa..." aria-label="Nova tarefa"/><button className="primary" onClick={addTask}><Plus size={16}/> Adicionar</button></div><div className="task-filters" role="group" aria-label="Filtrar tarefas">{(['all','open','done'] as const).map(filter=><button key={filter} className={taskFilter===filter?'active':''} onClick={()=>setTaskFilter(filter)}>{filter==='all'?'Todas':filter==='open'?'Pendentes':'Concluídas'}</button>)}</div><div className="task-list">{visibleTasks.map(task=><div className={`task-row ${completedTasks.includes(task)?'is-done':''}`} key={task}><button className="task-check" aria-label={completedTasks.includes(task)?'Reabrir tarefa':'Concluir tarefa'} onClick={()=>toggleTask(task)}>{completedTasks.includes(task)?<Check size={14}/>:<span/>}</button><span>{task}</span><button className="task-delete" aria-label={`Excluir ${task}`} onClick={()=>removeTask(task)}><X size={15}/></button></div>)}{visibleTasks.length===0&&<div className="task-empty">{tasks.length===0?'Nenhuma tarefa cadastrada. Adicione sua primeira tarefa.':'Nenhuma tarefa encontrada neste filtro.'}</div>}</div><p className="task-footnote">As tarefas são salvas neste navegador. A sincronização entre dispositivos será adicionada com o backend do JARVIS.</p></section> : page==='Conversations' ? <section className="panel page-panel chat-panel"><div className="panel-title">CONVERSATION CONSOLE <span className="muted">LOCAL SESSION</span></div><div className="voice-toolbar"><label htmlFor="jarvis-voice">VOZ DO JARVIS</label><select id="jarvis-voice" value={voiceName} onChange={e=>setVoiceName(e.target.value)}><option value="Charon">Charon · grave</option><option value="Fenrir">Fenrir · firme</option><option value="Puck">Puck · natural</option><option value="Kore">Kore · suave</option><option value="Aoede">Aoede · expressiva</option><option value="Zephyr">Zephyr · leve</option></select><button className="outline small" onClick={()=>speaking?stopSpeaking():speakText("Olá. Eu sou o JARVIS, seu assistente pessoal. Sistemas operacionais e aguardando suas instruções.")} disabled={busy}>{speaking?<VolumeX size={14}/>:<Volume2 size={14}/>} {speaking?"Parar voz":"Testar voz"}</button></div><div className="chat-log"><div className="chat-message jarvis"><span>J</span><p>JARVIS online. O núcleo visual está ativo. Conecte um provedor de IA para habilitar conversas inteligentes.</p><button className="chat-speak" aria-label="Ouvir mensagem do JARVIS" onClick={()=>speakText("JARVIS online. O núcleo visual está ativo. Conecte um provedor de IA para habilitar conversas inteligentes.")}><Volume2 size={15}/></button></div>{messages.map((m,i)=><div className="chat-message user" key={`${i}-${m}`}><span>T</span><p>{m}</p></div>)}</div><div className="chat-input"><input value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder="Digite um comando para o JARVIS..."/><button onClick={send}><Send size={17}/></button><button onClick={startVoice} aria-label={listening?"Parar microfone":"Falar com JARVIS"} className={listening?"mic-active":""}><Mic size={17}/></button></div></section> : <section className="panel page-panel"><div className="panel-title">{page.toUpperCase()} <span className="muted">MODULE</span></div><div className="empty-state"><div className="empty-icon"><Sparkles size={28}/></div><h3>{page} module</h3><p>Esta área está preparada na interface. A funcionalidade completa será ativada conforme as integrações e os serviços de backend forem configurados.</p><button className="outline" onClick={()=>setPage('Integrations')}>Ver integrações disponíveis</button></div></section>}
       </div>
       <footer className="command-dock"><div className="dock-meta"><span><Monitor size={14}/> WEB CONSOLE</span><span><ShieldCheck size={14}/> SECURE SESSION</span></div><button className={`talk-button ${listening?'listening':''}`} onClick={startVoice}><span className="sound-bars">▂▅▇▃▆</span><span><b>TALK TO JARVIS</b><small>{listening?'I AM LISTENING...':'CLICK TO SPEAK'}</small></span><span className="sound-bars">▆▃▇▅▂</span></button><button className="briefing" onClick={()=>setNotice('Briefing indisponível até conectar o núcleo de IA.')}><Play size={14}/> Briefing</button></footer>
     </main>
