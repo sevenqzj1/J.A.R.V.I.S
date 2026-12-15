@@ -23,6 +23,8 @@ jobs:
           node-version: 22
       - name: Instalar dependências
         run: npm install
+      - name: Validar painel web
+        run: npm run build
       - name: Gerar instalador Windows
         run: npm run desktop:build
       - name: Publicar instalador como artefato
