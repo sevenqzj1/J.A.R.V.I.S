@@ -11,6 +11,7 @@ on:
       - main
       - feature/jarvis-ux-upgrade
       - feature/jarvis-smart-app-launcher
+      - feature/jarvis-desktop-redesign
 
 jobs:
   build-windows:
