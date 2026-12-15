@@ -1,0 +1,36 @@
+name: Build JARVIS Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - "package.json"
+      - ".github/workflows/build-desktop.yml"
+    branches:
+      - main
+      - feature/jarvis-ux-upgrade
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+      - name: Validar painel web
+        run: npm run build
+      - name: Gerar instalador Windows
+        run: npm run desktop:build -- --publish never
+      - name: Publicar instalador como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Desktop-Windows
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -140,3 +140,11 @@ button:focus-visible, input:focus-visible {
  .integrationgrid .service-card { min-height:185px; }
  .service-hero { align-items:flex-start; }
 }
+
+/* Gemini voice controls */
+.voice-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 14px; border:1px solid rgba(100,172,200,.16); border-radius:9px; background:rgba(5,24,39,.38); margin:14px 0; }
+.voice-toolbar label { color:#75a8ba; font-size:9px; font-weight:800; letter-spacing:.13em; }
+.voice-toolbar select { min-width:145px; padding:8px 10px; border:1px solid rgba(100,172,200,.25); border-radius:7px; outline:none; background:#0a2031; color:#d8f4fc; font:inherit; font-size:11px; }
+.voice-toolbar select:focus { border-color:#35c8e5; box-shadow:0 0 0 3px rgba(53,200,229,.1); }
+.voice-toolbar button { margin-left:auto; display:inline-flex; align-items:center; gap:7px; }
+@media(max-width:600px) { .voice-toolbar { gap:8px; } .voice-toolbar label { width:100%; } .voice-toolbar select { flex:1; min-width:0; } .voice-toolbar button { margin-left:0; } }
