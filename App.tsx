@@ -5,7 +5,7 @@ import {
   Code2, Cpu, Github, Globe2, LayoutDashboard, LockKeyhole, Mail, Menu, MessageSquare,
   Mic, Monitor, Network, Plus, Search, Send, Settings, ShieldCheck, Sparkles, Terminal,
   Volume2, Workflow, X, Zap, Bell, ExternalLink, LogOut, Radio, ListTodo, Trash2, CheckCheck,
-  Sun, Moon, Clock3, Database, FileText, CalendarPlus, SlidersHorizontal
+  Sun, Moon, Clock3, Database, FileText, CalendarPlus, SlidersHorizontal, Download, Youtube
 } from 'lucide-react'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -57,6 +57,7 @@ const integrations: Integration[] = [
   { name: 'Terminal', detail: 'Comandos autorizados no Windows', icon: Terminal, color: 'cyan', status: 'Agente desktop necessário' },
   { name: 'Google Drive', detail: 'Arquivos e documentos', icon: Cloud, color: 'yellow', status: 'Abrir serviço oficial', url: 'https://drive.google.com' },
   { name: 'Render', detail: 'Serviços e deploys', icon: Globe2, color: 'purple', status: 'Abrir painel oficial', url: 'https://dashboard.render.com' },
+  { name: 'YouTube', detail: 'Vídeos e conteúdo', icon: Youtube, color: 'red', status: 'Abrir serviço oficial', url: 'https://www.youtube.com' },
 ]
 
 const navItems = [
@@ -524,6 +525,23 @@ export default function App() {
     notify('Histórico local apagado.')
   }
 
+  const exportBackup = () => {
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      tasks,
+      messages,
+      preferences: { theme, voiceName }
+    }
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'jarvis-backup-' + localDateValue() + '.json'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    notify('Backup local exportado em arquivo JSON.')
+  }
+
   const clearCompletedTasks = () => {
     if (!completedTasks.length) return
     setTasks(current => current.filter(task => !task.completed))
@@ -570,7 +588,7 @@ export default function App() {
         <div className="system-pill"><span className="pulse-dot" /> WEB SESSION <b>SECURE</b></div>
         <div className="top-clock"><small>{date}</small><strong>{clock.toLocaleTimeString('pt-BR')}</strong></div>
         <div className="top-actions">
-          <div className="searchbox search-container">
+          <div className="searchbox search-container" onClick={() => searchRef.current?.focus()}>
             <Search size={15} />
             <input
               ref={searchRef}
@@ -776,7 +794,7 @@ export default function App() {
         </section>}
 
         {page === 'Integrations' && <section className="panel page-panel">
-          <div className="panel-title">INTEGRATION HUB <span className="muted">8 SERVICES</span></div>
+          <div className="panel-title">INTEGRATION HUB <span className="muted">9 SERVICES</span></div>
           <p className="section-desc">Atalhos abrem os sites oficiais. Integrações via API/OAuth e controle de aplicativos locais exigem configuração adicional; nenhum serviço é apresentado como conectado sem validação.</p>
           <div className="integration-grid">
             {integrations.map(item => <article className="integration-card" key={item.name}>
@@ -845,6 +863,7 @@ export default function App() {
               ['Gmail', 'Caixa de entrada', Mail, 'https://mail.google.com'],
               ['Google Calendar', 'Agenda e eventos', CalendarDays, 'https://calendar.google.com/calendar/u/0/r'],
               ['Render', 'Hospedagem e deploy', Globe2, 'https://dashboard.render.com'],
+              ['YouTube', 'Vídeos e conteúdo', Youtube, 'https://www.youtube.com'],
               ['Notion', 'Notas e documentação', FileText, 'https://www.notion.so'],
               ['Terminal Windows', 'Requer agente desktop', Terminal, '']
             ].map(([name, detail, Icon, url]: any) => <button className="tool-card" key={name} onClick={() => url ? window.open(url, '_blank', 'noopener,noreferrer') : notify('Abra o Terminal pelo aplicativo JARVIS Desktop no Windows.')}><Icon size={20} /><span><b>{name}</b><small>{detail}</small></span><ExternalLink size={14} /></button>)}
@@ -873,6 +892,7 @@ export default function App() {
                 setTasks([])
                 notify('Todas as tarefas foram removidas.')
               }}><Trash2 size={15} /> Apagar tarefas</button>
+              <button className="outline" onClick={exportBackup}><Download size={15} /> Exportar backup JSON</button>
             </div>
           </div>
           <div className="settings-group">
