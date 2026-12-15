@@ -168,3 +168,16 @@
   .chat-status { flex-wrap:wrap; }
   .chat-status-note { width:100%; margin-left:14px; }
 }
+
+@media(max-width:760px) {
+  .top-actions .search-container { display:flex !important; width:35px; height:33px; padding:0 9px; justify-content:center; }
+  .search-container input,.search-container kbd { display:none; }
+  .search-container:focus-within {
+    position:fixed; top:64px; left:12px; right:12px; z-index:45; width:auto; height:42px;
+    justify-content:flex-start; background:#071d2d; box-shadow:0 12px 35px #0009;
+  }
+  .search-container:focus-within input { display:block; width:100%; }
+}
+@media(max-width:760px) {
+  .app-shell.light-theme .search-container:focus-within { background:#fbfdfe; box-shadow:0 12px 35px #244b6024; }
+}
