@@ -3,6 +3,7 @@ const transcriptEl = document.querySelector('#transcript');
 const responseEl = document.querySelector('#response');
 const toggleButton = document.querySelector('#toggle-listening');
 const autostartInput = document.querySelector('#autostart');
+const autoListenInput = document.querySelector('#auto-listen');
 const commandInput = document.querySelector('#manual-command');
 const sendButton = document.querySelector('#send-command');
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -131,6 +132,13 @@ commandInput.addEventListener('keydown', (event) => {
 
 document.querySelector('#open-dashboard').addEventListener('click', () => window.jarvisDesktop.openDashboard());
 window.jarvisDesktop.getAutostart().then((enabled) => { autostartInput.checked = enabled; });
+autoListenInput.checked = localStorage.getItem('jarvis.autoListen') === 'true';
+if (autoListenInput.checked) setTimeout(() => setListening(true), 900);
+autoListenInput.addEventListener('change', () => {
+  localStorage.setItem('jarvis.autoListen', String(autoListenInput.checked));
+  if (autoListenInput.checked && !listening) setListening(true);
+  if (!autoListenInput.checked && listening) setListening(false);
+});
 autostartInput.addEventListener('change', async () => {
   const enabled = await window.jarvisDesktop.setAutostart(autostartInput.checked);
   autostartInput.checked = enabled;
