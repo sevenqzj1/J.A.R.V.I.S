@@ -121,3 +121,22 @@ button:focus-visible, input:focus-visible {
  .calendar-event { align-items:flex-start; }
  .calendar-event a { margin-left:auto; }
 }
+
+
+/* External service shortcut hub */
+.integrationgrid .service-card { display:flex; flex-direction:column; align-items:flex-start; min-height:205px; }
+.integrationgrid .service-card h4 { margin:12px 0 0; }
+.integrationgrid .service-card p { flex:1; min-height:34px; line-height:1.55; }
+.integrationgrid .service-card small { margin:8px 0 13px; color:#75b9c9; }
+.integrationgrid .service-card .outline { text-decoration:none; }
+.service-page { display:flex; flex-direction:column; align-items:flex-start; gap:20px; }
+.service-hero { display:flex; align-items:center; gap:16px; }
+.service-icon { width:58px; height:58px; display:grid; place-items:center; border:1px solid #28748e; border-radius:14px; color:#55dcf4; background:#0b344b; }
+.service-hero h3 { margin:0 0 8px; }
+.service-hero p,.service-note { margin:0; color:#88aaba; font-size:12px; line-height:1.6; }
+.service-open { text-decoration:none; padding:12px 16px; }
+.service-note { max-width:620px; border-top:1px solid #19465d; padding-top:14px; }
+@media(max-width:740px) {
+ .integrationgrid .service-card { min-height:185px; }
+ .service-hero { align-items:flex-start; }
+}
