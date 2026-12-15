@@ -125,6 +125,7 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
+  if (app.getLoginItemSettings().wasOpenedAtLogin) mainWindow.once('ready-to-show', () => mainWindow?.hide());
   mainWindow.on('close', (event) => {
     if (!isQuitting) {
       event.preventDefault();
@@ -135,8 +136,7 @@ function createWindow() {
 }
 
 function createTray() {
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#08283b"/><circle cx="16" cy="16" r="9" fill="none" stroke="#48dafa" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#48dafa"/></svg>';
-  tray = new Tray(nativeImage.createFromDataURL('data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')));
+  tray = new Tray(nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABDklEQVR4nNWXzRGDIBCFwckhpaSHXEwDFmsDeqEHSuGWnMgwuj9vETHZGS8uvPe5ywA6d3F4KXl/PN8tTFIMrA+ZaGWMgAy9zDntQRtwNsTAJXpB3GoExnlhc+v0Mmn5LVGtcQ1IisHDFdiaUwblmHFeIAioAqUwIoqOTzF4FSCLWXuLzE0x+N0+QAkcDUlHBMjBfcE4L9/HMg8CkKgpUwlE0lMrUNN7y3yoBWVo68K6bswAreP/ALSeWteMCnB0L9DmswDSl6zTa5en3iF60GHEHSxauZHqiS04ugcgOr9/GlKinDAyhgSohZACMXfOeCfMos3vhDl63YzLH5SBS/Qw3wGcDUFpX/5zenl8AKKamcAIKU7AAAAAAElFTkSuQmCC'));
   tray.setToolTip('JARVIS Desktop');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Abrir JARVIS', click: () => mainWindow?.show() },
