@@ -16,7 +16,7 @@
     <section class="hero">
       <div class="eyebrow">PERSONAL INTELLIGENCE SYSTEM</div>
       <h1>Seu computador,<br><span>sob comando.</span></h1>
-      <p>Fale “JARVIS” seguido de uma tarefa. O agente local executa ações permitidas diretamente no Windows.</p>
+      <p>Fale “JARVIS” seguido do nome de um aplicativo ou site. O agente procura programas no menu Iniciar do Windows e abre páginas pelo endereço informado ou por pesquisa. Exemplo: “JARVIS, abra o Photoshop”.</p>
       <div class="orb-wrap"><div class="orb"><i></i><i></i><i></i></div></div>
       <div id="status" class="status" data-state="idle">Microfone em espera</div>
       <button id="toggle-listening" class="primary">Ativar escuta</button>
@@ -25,17 +25,17 @@
     <section class="command-card">
       <div class="section-head"><div><span class="eyebrow">COMANDO RECONHECIDO</span><h2 id="transcript">Aguardando sua voz…</h2></div><span class="mic-dot"></span></div>
       <div class="response"><small>RESPOSTA DO JARVIS</small><p id="response">Pronto para receber comandos.</p></div>
-      <div class="manual"><input id="manual-command" type="text" placeholder="Ou digite: abra o Chrome"><button id="send-command">Executar</button></div>
+      <div class="manual"><input id="manual-command" type="text" placeholder="Ex.: abra o Photoshop, WhatsApp ou github.com"><button id="send-command">Executar</button></div>
     </section>
     <section class="bottom-grid">
-      <article class="info-card"><span class="eyebrow">APLICATIVOS</span><h3>Controle local</h3><p>Chrome, VS Code, Bloco de Notas, Calculadora, Explorador de Arquivos, Paint e Gerenciador de Tarefas.</p></article>
-      <article class="info-card"><span class="eyebrow">SERVIÇOS</span><h3>Atalhos por voz</h3><p>GitHub, Gmail, Google Calendar, Drive, YouTube, Render, Notion e painel JARVIS.</p></article>
+      <article class="info-card"><span class="eyebrow">APLICATIVOS</span><h3>Busca local inteligente</h3><p>Procura aplicativos instalados pelos atalhos do menu Iniciar e pelos aplicativos registrados no Windows. Basta dizer o nome, por exemplo Photoshop, Word, Spotify ou VS Code.</p></article>
+      <article class="info-card"><span class="eyebrow">SITES</span><h3>Abertura por nome ou endereço</h3><p>Atalhos para GitHub, Gmail, Calendar, Drive, YouTube, WhatsApp, Discord, Spotify, Instagram, ChatGPT, Gemini, Canva e mais. Sites desconhecidos abrem uma pesquisa para você escolher o endereço correto.</p></article>
     </section>
     <footer class="footer">
       <div class="preferences"><label class="autostart"><input id="autostart" type="checkbox"><span>Iniciar com o Windows</span></label><label class="autostart"><input id="auto-listen" type="checkbox"><span>Ativar escuta automaticamente</span></label></div>
       <button id="open-dashboard" class="text-button">Abrir painel JARVIS ↗</button>
     </footer>
-    <p class="security">Segurança: o agente não executa comandos arbitrários do terminal. Apenas ações explicitamente permitidas são aceitas. Fechar aplicativos pode encerrar trabalhos não salvos.</p>
+    <p class="security">Segurança: o agente não executa comandos arbitrários do terminal. Só abre atalhos encontrados no menu Iniciar, aplicativos registrados pelo Windows, sites conhecidos ou endereços HTTP/HTTPS. O fechamento continua limitado à lista segura de aplicativos.</p>
   </main>
   <script src="./renderer.js"></script>
 </body>

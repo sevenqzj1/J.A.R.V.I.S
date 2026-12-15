@@ -12,23 +12,84 @@ const APP_CATALOG = {
   taskmanager: { label: 'Gerenciador de Tarefas', image: 'Taskmgr.exe', launch: 'taskmgr.exe' },
 };
 
-const WEBSITE_CATALOG = {
-  github: { label: 'GitHub', url: 'https://github.com' },
-  gmail: { label: 'Gmail', url: 'https://mail.google.com' },
-  calendar: { label: 'Google Calendar', url: 'https://calendar.google.com' },
-  drive: { label: 'Google Drive', url: 'https://drive.google.com' },
-  youtube: { label: 'YouTube', url: 'https://www.youtube.com' },
-  render: { label: 'Render', url: 'https://dashboard.render.com' },
-  notion: { label: 'Notion', url: 'https://www.notion.so' },
-  jarvis: { label: 'Painel JARVIS', url: 'https://jarvis-command-center-dl3u.onrender.com' },
-};
+const APP_ALIASES = [
+  { keys: ['google chrome', 'chrome', 'navegador'], id: 'chrome' },
+  { keys: ['visual studio code', 'vs code', 'vscode', 'codigo'], id: 'vscode' },
+  { keys: ['bloco de notas', 'notepad', 'notas'], id: 'notepad' },
+  { keys: ['calculadora', 'calculator'], id: 'calculator' },
+  { keys: ['explorador de arquivos', 'explorador', 'pasta de arquivos'], id: 'explorer' },
+  { keys: ['gerenciador de tarefas', 'task manager'], id: 'taskmanager' },
+  { keys: ['paint'], id: 'paint' },
+];
+
+const WEBSITE_ALIASES = [
+  { keys: ['google calendar', 'google agenda', 'calendario', 'agenda'], label: 'Google Calendar', url: 'https://calendar.google.com' },
+  { keys: ['github'], label: 'GitHub', url: 'https://github.com' },
+  { keys: ['gmail', 'email', 'e-mail'], label: 'Gmail', url: 'https://mail.google.com' },
+  { keys: ['google drive', 'drive'], label: 'Google Drive', url: 'https://drive.google.com' },
+  { keys: ['youtube'], label: 'YouTube', url: 'https://www.youtube.com' },
+  { keys: ['render'], label: 'Render', url: 'https://dashboard.render.com' },
+  { keys: ['notion'], label: 'Notion', url: 'https://www.notion.so' },
+  { keys: ['painel jarvis', 'site jarvis'], label: 'Painel JARVIS', url: 'https://jarvis-command-center-dl3u.onrender.com' },
+  { keys: ['whatsapp web', 'whatsapp'], label: 'WhatsApp', url: 'https://web.whatsapp.com' },
+  { keys: ['discord'], label: 'Discord', url: 'https://discord.com/app' },
+  { keys: ['spotify'], label: 'Spotify', url: 'https://open.spotify.com' },
+  { keys: ['instagram'], label: 'Instagram', url: 'https://www.instagram.com' },
+  { keys: ['facebook'], label: 'Facebook', url: 'https://www.facebook.com' },
+  { keys: ['tiktok', 'tik tok'], label: 'TikTok', url: 'https://www.tiktok.com' },
+  { keys: ['chatgpt', 'chat gpt'], label: 'ChatGPT', url: 'https://chatgpt.com' },
+  { keys: ['gemini'], label: 'Google Gemini', url: 'https://gemini.google.com' },
+  { keys: ['outlook'], label: 'Outlook', url: 'https://outlook.live.com' },
+  { keys: ['microsoft teams', 'teams'], label: 'Microsoft Teams', url: 'https://teams.microsoft.com' },
+  { keys: ['canva'], label: 'Canva', url: 'https://www.canva.com' },
+  { keys: ['figma'], label: 'Figma', url: 'https://www.figma.com' },
+  { keys: ['netflix'], label: 'Netflix', url: 'https://www.netflix.com' },
+  { keys: ['twitch'], label: 'Twitch', url: 'https://www.twitch.tv' },
+  { keys: ['reddit'], label: 'Reddit', url: 'https://www.reddit.com' },
+  { keys: ['amazon'], label: 'Amazon', url: 'https://www.amazon.com.br' },
+  { keys: ['google'], label: 'Google', url: 'https://www.google.com' },
+];
+
+const START_MENU_SCRIPT = [
+  "$ErrorActionPreference = 'SilentlyContinue'",
+  '$items = [System.Collections.Generic.List[object]]::new()',
+  '$roots = @("$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs", "$env:ProgramData\\Microsoft\\Windows\\Start Menu\\Programs")',
+  'foreach ($root in $roots) {',
+  '  if (Test-Path -LiteralPath $root) {',
+  '    Get-ChildItem -LiteralPath $root -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @(".lnk", ".url") } | ForEach-Object {',
+  '      $items.Add([pscustomobject]@{ name = [System.IO.Path]::GetFileNameWithoutExtension($_.Name); kind = "shortcut"; path = $_.FullName })',
+  '    }',
+  '  }',
+  '}',
+  'if (Get-Command Get-StartApps -ErrorAction SilentlyContinue) {',
+  '  Get-StartApps | ForEach-Object { if ($_.Name -and $_.AppID) { $items.Add([pscustomobject]@{ name = $_.Name; kind = "appx"; appId = $_.AppID }) } }',
+  '}',
+  'ConvertTo-Json -InputObject @($items.ToArray()) -Compress -Depth 4',
+].join('\n');
 
 let mainWindow;
 let tray;
 let isQuitting = false;
+let installedAppsCache = { expiresAt: 0, apps: null, pending: null };
 
 function normalize(value) {
-  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9.:\-/ ?&=#%_+~]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractTarget(command) {
+  return command
+    .replace(/^(por favor\s+)?(abra|abrir|abre|inicie|iniciar|inicia|execute|executar|acesse|acessar|acessa|visite|visitar)\s+/, '')
+    .replace(/^(o|a|os|as)\s+/, '')
+    .replace(/^(site|website|pagina|aplicativo|aplicacao|programa|app)\s+(oficial\s+)?(do|da|de|dos|das)?\s*/, '')
+    .replace(/^(o|a|os|as)\s+/, '')
+    .replace(/[.!?]+$/g, '')
+    .trim();
 }
 
 function launchApplication(appInfo) {
@@ -57,53 +118,206 @@ function closeApplication(appInfo) {
   });
 }
 
+function getInstalledApplications() {
+  if (process.platform !== 'win32') return Promise.resolve([]);
+  if (installedAppsCache.apps && Date.now() < installedAppsCache.expiresAt) {
+    return Promise.resolve(installedAppsCache.apps);
+  }
+  if (installedAppsCache.pending) return installedAppsCache.pending;
+
+  installedAppsCache.pending = new Promise((resolve, reject) => {
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', START_MENU_SCRIPT],
+      { windowsHide: true, timeout: 25000, maxBuffer: 4 * 1024 * 1024 },
+      (error, stdout, stderr) => {
+        if (error) {
+          reject(new Error(stderr || error.message || 'Não foi possível consultar o menu Iniciar.'));
+          return;
+        }
+        try {
+          const parsed = JSON.parse(String(stdout || '[]').replace(/^\uFEFF/, '').trim() || '[]');
+          const entries = Array.isArray(parsed) ? parsed : [parsed];
+          const unique = new Map();
+          for (const entry of entries) {
+            if (!entry?.name) continue;
+            const key = normalize(entry.name);
+            const previous = unique.get(key);
+            if (!previous || (entry.kind === 'shortcut' && previous.kind !== 'shortcut')) {
+              unique.set(key, entry);
+            }
+          }
+          const apps = [...unique.values()];
+          installedAppsCache = { expiresAt: Date.now() + 60000, apps, pending: null };
+          resolve(apps);
+        } catch {
+          reject(new Error('Não consegui interpretar a lista de aplicativos do Windows.'));
+        }
+      }
+    );
+  }).finally(() => {
+    installedAppsCache.pending = null;
+  });
+
+  return installedAppsCache.pending;
+}
+
+function levenshteinDistance(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let diagonal = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const above = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = above;
+    }
+  }
+  return row[b.length];
+}
+
+function appMatchScore(query, appName) {
+  const q = normalize(query).replace(/\./g, ' ').trim();
+  const n = normalize(appName).replace(/\./g, ' ').trim();
+  if (!q || !n) return 0;
+  if (q === n) return 1;
+  const qTokens = [...new Set(q.split(' ').filter(Boolean))];
+  const nTokens = [...new Set(n.split(' ').filter(Boolean))];
+  const overlap = qTokens.filter((token) => nTokens.includes(token)).length;
+  const queryCoverage = overlap / qTokens.length;
+  const nameCoverage = overlap / nTokens.length;
+  const editScore = 1 - levenshteinDistance(q, n) / Math.max(q.length, n.length);
+  if (queryCoverage === 1) return 0.78 + 0.22 * nameCoverage;
+  return 0.62 * queryCoverage + 0.23 * nameCoverage + 0.15 * editScore;
+}
+
+async function findInstalledApplication(target) {
+  const apps = await getInstalledApplications();
+  const ranked = apps
+    .map((entry) => ({ entry, score: appMatchScore(target, entry.name) }))
+    .filter((item) => item.score >= 0.57)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4);
+
+  if (!ranked.length) return { match: null, alternatives: [] };
+  if (ranked[1] && ranked[1].score >= 0.64 && ranked[0].score - ranked[1].score < 0.055) {
+    return { match: null, alternatives: ranked.slice(0, 3).map((item) => item.entry.name) };
+  }
+  return { match: ranked[0].entry, alternatives: ranked.slice(1).map((item) => item.entry.name) };
+}
+
+async function launchInstalledApplication(entry) {
+  if (entry.kind === 'shortcut' && typeof entry.path === 'string') {
+    const error = await shell.openPath(entry.path);
+    if (error) return { ok: false, message: 'O Windows encontrou ' + entry.name + ', mas não conseguiu iniciar: ' + error };
+    return { ok: true, message: entry.name + ' aberto.' };
+  }
+
+  if (entry.kind === 'appx' && typeof entry.appId === 'string') {
+    return new Promise((resolve) => {
+      execFile('explorer.exe', ['shell:AppsFolder\\' + entry.appId], { windowsHide: true }, (error) => {
+        if (error) resolve({ ok: false, message: 'Não consegui iniciar ' + entry.name + '.' });
+        else resolve({ ok: true, message: entry.name + ' aberto.' });
+      });
+    });
+  }
+
+  return { ok: false, message: 'O atalho de ' + entry.name + ' não tem um destino compatível.' };
+}
+
+function openExplicitWebsite(target) {
+  const candidate = /^https?:\/\//i.test(target) ? target : 'https://' + target;
+  try {
+    const url = new URL(candidate);
+    const validProtocol = url.protocol === 'https:' || url.protocol === 'http:';
+    const validHost = url.hostname.includes('.') || url.hostname === 'localhost';
+    if (!validProtocol || !validHost || url.username || url.password) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+async function openSearchResults(query) {
+  const url = 'https://www.google.com/search?q=' + encodeURIComponent(query);
+  await shell.openExternal(url);
+  return {
+    ok: true,
+    message: 'Não encontrei um endereço confirmado para ' + query + '. Abri uma pesquisa para você escolher o site correto.',
+  };
+}
+
 async function executeCommand(rawCommand) {
-  const command = normalize(rawCommand).replace(/[.!?]/g, ' ');
+  const command = normalize(rawCommand).replace(/[.!?]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!command || command.length > 240) return { ok: false, message: 'Comando vazio ou muito longo.' };
 
   const isClose = /\b(feche|fechar|encerre|encerrar|finalize|finalizar|saia de|sair de)\b/.test(command);
-  const isOpen = /\b(abra|abrir|abre|inicie|iniciar|inicia|execute|executar|acessar|acesse)\b/.test(command);
+  const isOpen = /\b(abra|abrir|abre|inicie|iniciar|inicia|execute|executar|acessar|acesse|acessa|visite|visitar)\b/.test(command);
+  const isSearch = /\b(pesquise|pesquisar|procure|buscar|busque)\b/.test(command);
 
-  const aliases = [
-    { keys: ['google chrome', 'chrome', 'navegador'], id: 'chrome' },
-    { keys: ['vs code', 'visual studio code', 'vscode', 'codigo'], id: 'vscode' },
-    { keys: ['bloco de notas', 'notepad', 'notas'], id: 'notepad' },
-    { keys: ['calculadora', 'calculator'], id: 'calculator' },
-    { keys: ['explorador de arquivos', 'explorador', 'pasta de arquivos'], id: 'explorer' },
-    { keys: ['paint'], id: 'paint' },
-    { keys: ['gerenciador de tarefas', 'task manager'], id: 'taskmanager' },
-  ];
+  const target = extractTarget(command);
+  if (!target) return { ok: false, message: 'Diga o nome do aplicativo ou site que deseja abrir.' };
 
-  for (const item of aliases) {
-    if (item.keys.some((key) => command.includes(key))) {
+  for (const item of APP_ALIASES) {
+    if (item.keys.some((key) => target === key || target.includes(key))) {
       const appInfo = APP_CATALOG[item.id];
-      return isClose ? closeApplication(appInfo) : isOpen ? launchApplication(appInfo) : { ok: false, message: 'Diga abra ' + appInfo.label + ' ou feche ' + appInfo.label + '.' };
+      if (isClose) return closeApplication(appInfo);
+      if (isOpen) return launchApplication(appInfo);
     }
   }
 
-  const sites = [
-    { keys: ['google calendar', 'calendario', 'agenda'], id: 'calendar' },
-    { keys: ['github'], id: 'github' },
-    { keys: ['gmail', 'email', 'e-mail'], id: 'gmail' },
-    { keys: ['google drive', 'drive'], id: 'drive' },
-    { keys: ['youtube'], id: 'youtube' },
-    { keys: ['render'], id: 'render' },
-    { keys: ['notion'], id: 'notion' },
-    { keys: ['painel jarvis', 'site jarvis'], id: 'jarvis' },
-  ];
+  if (isClose) {
+    return {
+      ok: false,
+      message: 'Por segurança, só posso fechar os aplicativos que estão na lista de controle. Posso localizar e abrir outros aplicativos instalados.',
+    };
+  }
 
-  for (const item of sites) {
-    if (item.keys.some((key) => command.includes(key))) {
-      if (isClose) return { ok: false, message: 'Por segurança, o JARVIS não fecha o navegador inteiro para encerrar um site.' };
-      if (!isOpen) return { ok: false, message: 'Diga abra ' + WEBSITE_CATALOG[item.id].label + '.' };
-      await shell.openExternal(WEBSITE_CATALOG[item.id].url);
-      return { ok: true, message: WEBSITE_CATALOG[item.id].label + ' aberto no navegador padrão.' };
+  if (!isOpen && !isSearch) {
+    return { ok: false, message: 'Diga “abra [nome do aplicativo]”, “abra [site.com]” ou “pesquise [assunto]”.' };
+  }
+
+  if (isSearch) return openSearchResults(target);
+
+  const explicitUrl = openExplicitWebsite(target);
+  if (explicitUrl) {
+    await shell.openExternal(explicitUrl);
+    return { ok: true, message: 'Abrindo ' + target + ' no navegador padrão.' };
+  }
+
+  const appRequest = /\b(aplicativo|aplicacao|programa|app)\b/.test(command);
+  const siteRequest = /\b(site|website|pagina)\b/.test(command);
+
+  try {
+    const result = await findInstalledApplication(target);
+    if (result.match) return launchInstalledApplication(result.match);
+    if (result.alternatives.length) {
+      return {
+        ok: false,
+        message: 'Encontrei mais de um aplicativo parecido: ' + result.alternatives.join(', ') + '. Diga o nome completo para escolher.',
+      };
     }
+  } catch {
+    return { ok: false, message: 'Não consegui consultar os aplicativos do Windows. Tente novamente ou use o nome completo do programa.' };
+  }
+
+  const site = WEBSITE_ALIASES.find((item) => item.keys.some((key) => target === key || target.includes(key)));
+  if (site) {
+    await shell.openExternal(site.url);
+    return { ok: true, message: site.label + ' aberto no navegador padrão.' };
+  }
+
+  if (siteRequest) return openSearchResults(target);
+  if (appRequest) {
+    return {
+      ok: false,
+      message: 'Não encontrei ' + target + ' no menu Iniciar do Windows. Confira se está instalado ou diga “pesquise ' + target + '”.',
+    };
   }
 
   return {
     ok: false,
-    message: 'Ainda não conheço esse comando. Tente abrir ou fechar Chrome, VS Code, Bloco de Notas, Calculadora, Explorador ou Paint; também posso abrir GitHub, Gmail, Calendar, Drive e YouTube.',
+    message: 'Não encontrei um aplicativo instalado com esse nome. Diga “abra o site de ' + target + '” para pesquisar a versão web, ou “pesquise ' + target + '”.',
   };
 }
 
