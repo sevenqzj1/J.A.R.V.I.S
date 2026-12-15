@@ -5,7 +5,7 @@ import {
   Code2, Cpu, Github, Globe2, LayoutDashboard, LockKeyhole, Mail, Menu, MessageSquare,
   Mic, Monitor, Network, Plus, Search, Send, Settings, ShieldCheck, Sparkles, Terminal,
   Volume2, Workflow, X, Zap, Bell, ExternalLink, LogOut, Radio, ListTodo, Trash2, CheckCheck,
-  Sun, Moon, Clock3, Database, FileText, Volume2, CalendarPlus, SlidersHorizontal
+  Sun, Moon, Clock3, Database, FileText, CalendarPlus, SlidersHorizontal
 } from 'lucide-react'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
