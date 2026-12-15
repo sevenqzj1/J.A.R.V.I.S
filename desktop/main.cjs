@@ -77,7 +77,7 @@ function normalize(value) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9.:\-/ ]/g, ' ')
+    .replace(/[^a-z0-9.:\-/ ?&=#%_+~]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -86,7 +86,7 @@ function extractTarget(command) {
   return command
     .replace(/^(por favor\s+)?(abra|abrir|abre|inicie|iniciar|inicia|execute|executar|acesse|acessar|acessa|visite|visitar)\s+/, '')
     .replace(/^(o|a|os|as)\s+/, '')
-    .replace(/^(site|website|pagina|aplicativo|aplicacao|programa|app)\s+(do|da|de|dos|das)?\s*/, '')
+    .replace(/^(site|website|pagina|aplicativo|aplicacao|programa|app)\s+(oficial\s+)?(do|da|de|dos|das)?\s*/, '')
     .replace(/^(o|a|os|as)\s+/, '')
     .replace(/[.!?]+$/g, '')
     .trim();
