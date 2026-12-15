@@ -1,0 +1,84 @@
+/* JARVIS visual refinement and interactive core */
+:root {
+  --surface-glass: rgba(8, 31, 48, .78);
+  --surface-hover: rgba(12, 53, 74, .92);
+  --cyan-soft: rgba(68, 222, 246, .16);
+}
+html { scroll-behavior: smooth; }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.panel, .integrationgrid article, .agentgrid > div, .coreitem, .platforms > div button {
+  transition: border-color .24s ease, background .24s ease, box-shadow .24s ease, transform .24s ease;
+}
+.panel:hover {
+  border-color: rgba(69, 207, 235, .48);
+  box-shadow: 0 12px 34px rgba(0, 8, 18, .22), inset 0 1px rgba(255,255,255,.035);
+}
+.integrationgrid article:hover, .agentgrid > div:hover, .platforms > div button:hover {
+  transform: translateY(-3px);
+  border-color: rgba(71, 218, 244, .65);
+  background: var(--surface-hover);
+}
+button { transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease; }
+button:active { transform: translateY(1px) scale(.985); }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid #52e4fa;
+  outline-offset: 3px;
+}
+.orbpanel {
+  --pointer-x: 0;
+  --pointer-y: 0;
+  isolation: isolate;
+  perspective: 900px;
+  border-color: rgba(49, 187, 218, .42);
+  box-shadow: inset 0 0 55px rgba(20, 174, 214, .08), 0 12px 36px rgba(0,0,0,.18);
+  transition: border-color .3s ease, box-shadow .3s ease;
+}
+.orbpanel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .28;
+  background: radial-gradient(circle at calc(50% + var(--pointer-x) * 18%) calc(50% + var(--pointer-y) * 18%), rgba(70,225,255,.22), transparent 42%);
+  transition: opacity .3s ease;
+}
+.orbpanel.pointer-active {
+  border-color: rgba(83, 231, 255, .82);
+  box-shadow: inset 0 0 70px rgba(20, 174, 214, .13), 0 0 35px rgba(22, 191, 225, .12);
+}
+.orb {
+  z-index: 1;
+  transform: rotateX(calc(var(--pointer-y) * -7deg)) rotateY(calc(var(--pointer-x) * 9deg)) scale(1.025);
+  transform-origin: center;
+  transition: transform .16s ease-out, filter .25s ease;
+  filter: drop-shadow(0 0 8px rgba(35, 205, 244, .16));
+}
+.orbpanel.pointer-active .orb {
+  filter: drop-shadow(0 0 16px rgba(57, 220, 255, .34));
+}
+.orbtitle, .orbstate { z-index: 2; }
+.orbtitle b { animation: jarvis-core-breathe 4s ease-in-out infinite; }
+@keyframes jarvis-core-breathe {
+  0%, 100% { text-shadow: 0 0 14px rgba(34,216,255,.42); }
+  50% { text-shadow: 0 0 26px rgba(34,216,255,.8), 0 0 48px rgba(34,216,255,.22); }
+}
+.coreitem:hover { transform: translateX(3px); border-color: rgba(69, 207, 235, .5); }
+.feeditem { transition: background .2s ease, padding .2s ease; }
+.feeditem:hover { background: rgba(22, 84, 107, .18); padding-left: 5px; }
+.talk { transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease; }
+.talk:hover { box-shadow: 0 0 32px rgba(18,200,233,.3); border-color: #6cecff; }
+.loginbox { animation: jarvis-login-enter .55s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes jarvis-login-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .orb { transform: none !important; }
+}
+@media (max-width: 740px) {
+  .orb { transform: none; }
+  .panel:hover, .integrationgrid article:hover, .agentgrid > div:hover { transform: none; }
+}
