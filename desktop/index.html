@@ -3,40 +3,137 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111d">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self';">
   <title>JARVIS Desktop</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main class="app">
-    <header class="topbar">
-      <div class="brand"><span class="brand-orb"></span><div><strong>JARVIS</strong><small>DESKTOP ASSISTANT</small></div></div>
-      <span class="version">WINDOWS AGENT · BETA</span>
-    </header>
-    <section class="hero">
-      <div class="eyebrow">PERSONAL INTELLIGENCE SYSTEM</div>
-      <h1>Seu computador,<br><span>sob comando.</span></h1>
-      <p>Fale “JARVIS” seguido do nome de um aplicativo ou site. O agente procura programas no menu Iniciar do Windows e abre páginas pelo endereço informado ou por pesquisa. Exemplo: “JARVIS, abra o Photoshop”.</p>
-      <div class="orb-wrap"><div class="orb"><i></i><i></i><i></i></div></div>
-      <div id="status" class="status" data-state="idle">Microfone em espera</div>
-      <button id="toggle-listening" class="primary">Ativar escuta</button>
-      <p class="hint">A primeira ativação solicita permissão de microfone. A escuta pode ser desativada a qualquer momento.</p>
-    </section>
-    <section class="command-card">
-      <div class="section-head"><div><span class="eyebrow">COMANDO RECONHECIDO</span><h2 id="transcript">Aguardando sua voz…</h2></div><span class="mic-dot"></span></div>
-      <div class="response"><small>RESPOSTA DO JARVIS</small><p id="response">Pronto para receber comandos.</p></div>
-      <div class="manual"><input id="manual-command" type="text" placeholder="Ex.: abra o Photoshop, WhatsApp ou github.com"><button id="send-command">Executar</button></div>
-    </section>
-    <section class="bottom-grid">
-      <article class="info-card"><span class="eyebrow">APLICATIVOS</span><h3>Busca local inteligente</h3><p>Procura aplicativos instalados pelos atalhos do menu Iniciar e pelos aplicativos registrados no Windows. Basta dizer o nome, por exemplo Photoshop, Word, Spotify ou VS Code.</p></article>
-      <article class="info-card"><span class="eyebrow">SITES</span><h3>Abertura por nome ou endereço</h3><p>Atalhos para GitHub, Gmail, Calendar, Drive, YouTube, WhatsApp, Discord, Spotify, Instagram, ChatGPT, Gemini, Canva e mais. Sites desconhecidos abrem uma pesquisa para você escolher o endereço correto.</p></article>
-    </section>
-    <footer class="footer">
-      <div class="preferences"><label class="autostart"><input id="autostart" type="checkbox"><span>Iniciar com o Windows</span></label><label class="autostart"><input id="auto-listen" type="checkbox"><span>Ativar escuta automaticamente</span></label></div>
-      <button id="open-dashboard" class="text-button">Abrir painel JARVIS ↗</button>
-    </footer>
-    <p class="security">Segurança: o agente não executa comandos arbitrários do terminal. Só abre atalhos encontrados no menu Iniciar, aplicativos registrados pelo Windows, sites conhecidos ou endereços HTTP/HTTPS. O fechamento continua limitado à lista segura de aplicativos.</p>
-  </main>
+  <div class="desktop-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark"><span></span></span>
+        <div class="brand-copy"><strong>JARVIS</strong><small>DESKTOP ASSISTANT</small></div>
+      </div>
+
+      <div class="sidebar-label">WORKSPACE</div>
+      <div class="sidebar-item active">
+        <span class="nav-icon">⌘</span>
+        <span>Command Center</span>
+        <i></i>
+      </div>
+      <div class="sidebar-label tools-label">LOCAL CONTROL</div>
+      <div class="sidebar-item muted">
+        <span class="nav-icon">◉</span>
+        <span>Voice interface</span>
+      </div>
+      <div class="sidebar-item muted">
+        <span class="nav-icon">▦</span>
+        <span>App launcher</span>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+      <div class="local-card">
+        <div class="local-card-top"><span class="pulse-dot"></span><small>LOCAL AGENT</small></div>
+        <strong>Windows connected</strong>
+        <span>Ready to receive commands</span>
+        <div class="local-card-foot"><span>JARVIS DESKTOP</span><b>1.2.0</b></div>
+      </div>
+      <div class="sidebar-footer"><span class="shield-icon">◇</span> Protected command execution</div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>JARVIS</span><i>/</i><b>Command Center</b></div>
+        <div class="topbar-right">
+          <div class="system-pill"><span class="pulse-dot"></span> AGENT ONLINE</div>
+          <span class="top-version">v1.2.0</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="welcome-row">
+          <div class="welcome-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> PERSONAL INTELLIGENCE SYSTEM</div>
+            <h1>Your system.<br><span>Your command.</span></h1>
+            <p>Controle seus aplicativos e acesse seus sites com a sua voz. Basta chamar pelo nome.</p>
+          </div>
+          <div class="welcome-orb">
+            <div class="orb-halo"></div>
+            <div class="orb"><i></i><i></i><i></i><i></i></div>
+            <span class="orb-caption">J.A.R.V.I.S. CORE</span>
+          </div>
+        </section>
+
+        <section class="command-panel">
+          <div class="panel-heading">
+            <div>
+              <div class="panel-kicker"><span class="live-dot"></span> VOICE INTERFACE</div>
+              <h2>Listening for your command</h2>
+            </div>
+            <div class="microphone-badge"><span class="mic-symbol">⌁</span><span>MICROPHONE</span></div>
+          </div>
+
+          <div class="voice-row">
+            <div class="voice-state">
+              <span class="voice-state-dot"></span>
+              <div>
+                <strong id="status" data-state="idle">Microfone em espera</strong>
+                <small>Fale “JARVIS” e depois diga o que precisa.</small>
+              </div>
+            </div>
+            <button id="toggle-listening" class="listen-button"><span class="listen-icon">◉</span> Ativar escuta</button>
+          </div>
+
+          <div class="recognized-box">
+            <div class="recognized-head"><span>COMANDO RECONHECIDO</span><span class="recognized-line"></span></div>
+            <h3 id="transcript">Aguardando sua voz…</h3>
+            <div class="response-divider"></div>
+            <div class="response-label">RESPOSTA DO JARVIS</div>
+            <p id="response">Pronto para receber comandos.</p>
+          </div>
+
+          <div class="manual-row">
+            <span class="input-search-icon">⌕</span>
+            <input id="manual-command" type="text" placeholder="Digite um comando: abra o Photoshop, WhatsApp ou github.com">
+            <button id="send-command" class="execute-button">Executar <span>↗</span></button>
+          </div>
+        </section>
+
+        <section class="launch-section">
+          <div class="section-title-row">
+            <div>
+              <div class="section-kicker">QUICK LAUNCH</div>
+              <h2>Atalhos rápidos</h2>
+            </div>
+            <span class="section-hint">Clique para executar</span>
+          </div>
+
+          <div class="launch-grid apps-grid">
+            <button class="launch-tile" data-command="abra o Chrome"><span class="tile-icon chrome-icon">C</span><span><b>Chrome</b><small>Aplicativo</small></span><i>↗</i></button>
+            <button class="launch-tile" data-command="abra o VS Code"><span class="tile-icon code-icon">⌘</span><span><b>VS Code</b><small>Aplicativo</small></span><i>↗</i></button>
+            <button class="launch-tile" data-command="abra o Explorador de Arquivos"><span class="tile-icon folder-icon">▰</span><span><b>Explorador</b><small>Aplicativo</small></span><i>↗</i></button>
+            <button class="launch-tile" data-command="abra a Calculadora"><span class="tile-icon calc-icon">▦</span><span><b>Calculadora</b><small>Aplicativo</small></span><i>↗</i></button>
+            <button class="launch-tile" data-command="abra o WhatsApp"><span class="tile-icon whatsapp-icon">◔</span><span><b>WhatsApp</b><small>Site</small></span><i>↗</i></button>
+            <button class="launch-tile" data-command="abra o GitHub"><span class="tile-icon github-icon">⌘</span><span><b>GitHub</b><small>Site</small></span><i>↗</i></button>
+            <button class="launch-tile" data-command="abra o ChatGPT"><span class="tile-icon chatgpt-icon">✳</span><span><b>ChatGPT</b><small>Site</small></span><i>↗</i></button>
+            <button class="launch-tile" data-command="abra o Spotify"><span class="tile-icon spotify-icon">≋</span><span><b>Spotify</b><small>Site</small></span><i>↗</i></button>
+          </div>
+        </section>
+
+        <footer class="bottom-bar">
+          <div class="preferences">
+            <label class="preference"><input id="autostart" type="checkbox"><span class="toggle-track"></span><span>Iniciar com o Windows</span></label>
+            <label class="preference"><input id="auto-listen" type="checkbox"><span class="toggle-track"></span><span>Escuta automática</span></label>
+          </div>
+          <div class="bottom-actions">
+            <span class="secure-note"><span>◇</span> Execução protegida</span>
+            <button id="open-dashboard" class="dashboard-link">Abrir painel web <span>↗</span></button>
+          </div>
+        </footer>
+      </div>
+    </main>
+  </div>
   <script src="./renderer.js"></script>
 </body>
 </html>
