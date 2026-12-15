@@ -10,6 +10,7 @@ on:
     branches:
       - main
       - feature/jarvis-ux-upgrade
+      - feature/jarvis-smart-app-launcher
 
 jobs:
   build-windows:
