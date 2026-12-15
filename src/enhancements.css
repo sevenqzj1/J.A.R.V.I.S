@@ -164,3 +164,16 @@ button:focus-visible, input:focus-visible {
   .task-add .primary { min-height:40px; }
   .task-row { padding:9px; }
 }
+
+
+/* Gemini voice controls */
+.voice-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 14px; border-bottom:1px solid rgba(100,172,200,.16); background:rgba(5,24,39,.38); }
+.voice-toolbar label { color:#75a8ba; font-size:9px; font-weight:800; letter-spacing:.13em; }
+.voice-toolbar select { min-width:145px; padding:8px 10px; border:1px solid rgba(100,172,200,.25); border-radius:7px; outline:none; background:#0a2031; color:#d8f4fc; font:inherit; font-size:11px; }
+.voice-toolbar select:focus { border-color:#35c8e5; box-shadow:0 0 0 3px rgba(53,200,229,.1); }
+.voice-toolbar button { margin-left:auto; display:inline-flex; align-items:center; gap:7px; }
+.chat-speak { display:inline-grid; place-items:center; flex:0 0 30px; width:30px; height:30px; margin-left:auto; border:1px solid rgba(72,190,218,.2); border-radius:7px; background:rgba(11,57,76,.5); color:#8cecff; }
+.chat-speak:hover { border-color:#40d5ee; background:rgba(20,104,128,.28); }
+.chat-input button.mic-active { color:#ff9daa; border-color:rgba(255,100,125,.5); background:rgba(130,30,52,.2); animation:voice-pulse 1.2s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { box-shadow:0 0 0 5px rgba(255,100,125,.1); } }
+@media(max-width:600px) { .voice-toolbar { gap:8px; } .voice-toolbar label { width:100%; } .voice-toolbar select { flex:1; min-width:0; } .voice-toolbar button { margin-left:0; } }
