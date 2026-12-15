@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - name: Instalar dependências
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: Validar painel web
         run: npm run build
       - name: Gerar instalador Windows
