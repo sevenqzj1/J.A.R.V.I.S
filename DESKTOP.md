@@ -1,5 +1,13 @@
 # JARVIS Desktop para Windows
 
+## Atualizações automáticas
+
+- O aplicativo instalado verifica novas versões publicadas no GitHub Releases ao iniciar.
+- Quando encontra uma versão, baixa em segundo plano e oferece reiniciar para instalar.
+- Releases oficiais devem ser publicadas pelo workflow `Build JARVIS Desktop`, com `publish_release` marcado como `true`.
+- A instalação é por usuário (NSIS), preservando os dados e preferências armazenados no perfil do Windows.
+- A versão 1.3.0 é a primeira com o atualizador integrado. Instalações anteriores precisam receber esta versão uma única vez pelo instalador; depois disso, as próximas versões chegam pelo próprio JARVIS.
+
 O JARVIS Desktop mantém o agente local na bandeja do sistema. Fechar a janela oculta o aplicativo; use o menu da bandeja para reabri-lo ou sair.
 
 ## Interface 1.2.0
