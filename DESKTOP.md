@@ -1,36 +1,37 @@
 # JARVIS Desktop para Windows
 
-O aplicativo Electron mantém o agente local ativo na bandeja do sistema. Fechar a janela oculta o aplicativo; use o menu da bandeja para reabri-lo ou sair.
+O JARVIS Desktop mantém o agente local na bandeja do sistema. Fechar a janela oculta o aplicativo; use o menu da bandeja para reabri-lo ou sair.
 
-## Recursos
+## Interface 1.2.0
 
-- Palavra de ativação por reconhecimento de fala: "JARVIS".
-- Busca de aplicativos instalados por nome nos atalhos do menu Iniciar e na lista de aplicativos do Windows.
-- Atalhos diretos para sites conhecidos e abertura de qualquer domínio HTTP/HTTPS informado.
-- Pesquisa no navegador quando um site solicitado não tem endereço conhecido.
-- Opção para iniciar com o Windows.
-- Resposta falada em português brasileiro.
-- Campo para digitar comandos manualmente.
+- Central de comando redesenhada com estados visuais do microfone.
+- Atalhos rápidos clicáveis para aplicativos e sites.
+- Campo para digitar comandos.
+- Preferências para iniciar com o Windows e ativar escuta automaticamente.
 
-## Exemplos
+## Controle por voz
 
-- "JARVIS, abra o Chrome" / "JARVIS, feche o Chrome".
+- Diga "JARVIS" seguido de um comando.
+- Aplicativos: consulta os atalhos do menu Iniciar e aplicativos registrados pelo Windows.
+- Sites: atalhos para serviços comuns, URLs HTTP/HTTPS e pesquisa web quando o endereço não é conhecido.
+- O fechamento de programas segue restrito à lista explícita de aplicativos permitidos.
+
+Exemplos:
 - "JARVIS, abra o Photoshop", "Word", "Excel", "Spotify" ou outro programa que apareça no menu Iniciar.
-- "JARVIS, abra o site da minha escola".
-- "JARVIS, abra github.com".
 - "JARVIS, abra WhatsApp", "Discord", "Instagram", "ChatGPT", "Gemini", "Canva" ou "Figma".
+- "JARVIS, abra github.com".
 - "JARVIS, pesquise editor de vídeo gratuito".
 
-Aplicativos são localizados usando os atalhos do menu Iniciar e os aplicativos registrados pelo Windows. Programas portáteis ou que não criam atalhos podem não ser encontrados. Para nomes de sites desconhecidos, o JARVIS abre uma pesquisa em vez de adivinhar um domínio.
+Programas portáteis ou sem atalho/registro no menu Iniciar podem não ser localizados. Sites desconhecidos abrem uma pesquisa para que a pessoa escolha o resultado correto.
 
 O reconhecimento de voz contínuo depende do serviço de fala do Chromium e de conexão com a internet. A palavra de ativação é processada pelo reconhecimento de fala do navegador; não é um detector offline dedicado.
 
 ## Segurança
 
-O processo principal não oferece execução arbitrária de comandos. Os atalhos e identificadores de aplicativos são obtidos do Windows. Endereços web são limitados aos protocolos HTTP e HTTPS; esquemas como javascript:, file: e comandos de terminal não são executados. Fechar aplicativos permanece limitado à lista explícita de programas conhecida, pois encerramento forçado pode descartar alterações não salvas.
+O agente não executa comandos arbitrários do terminal. Os atalhos e identificadores de aplicativos vêm do Windows. Endereços web são limitados a HTTP e HTTPS. O fechamento continua restrito à lista explícita de programas, pois encerrar processos à força pode descartar alterações não salvas.
 
 ## Gerar o instalador
 
-Execute npm install e depois npm run desktop:build.
+Execute `npm install` e depois `npm run desktop:build -- --publish never`.
 
-O instalador NSIS é gerado em release/. O workflow GitHub Actions também gera o instalador e publica o EXE como artefato de execução.
+O instalador NSIS é gerado em `release/`. O workflow do GitHub Actions também valida a sintaxe, compila o painel e gera o instalador Windows.
