@@ -13,7 +13,7 @@ const supabaseKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.met
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null
 
 type Task = { id: string; title: string; createdAt: string; completed: boolean }
-type ChatMessage = { id: string; role: 'user'; text: string; createdAt: string }
+type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; createdAt: string }
 type Integration = {
   name: string
   detail: string
@@ -231,6 +231,7 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [message, setMessage] = useState('')
+  const [isSending, setIsSending] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>(() => readLocal<ChatMessage[]>(MESSAGES_KEY, []))
   const [notice, setNotice] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
@@ -415,18 +416,62 @@ export default function App() {
     setQuery('')
   }
 
-  const send = () => {
+  const send = async () => {
     const text = message.trim()
-    if (!text) return
-    const nextMessage: ChatMessage = {
+    if (!text || isSending) return
+    if (!supabase) {
+      notify('A conexão com o Supabase não está configurada neste site.')
+      return
+    }
+
+    const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
       text,
       createdAt: new Date().toISOString()
     }
-    setMessages(current => [...current, nextMessage])
+
+    const conversationContext = [
+      ...messages.slice(-10).map(item => ({ role: item.role, text: item.text })),
+      { role: 'user' as const, text }
+    ]
+
+    setIsSending(true)
     setMessage('')
-    notify('Mensagem salva no histórico local. O núcleo de IA ainda precisa de um provedor conectado para responder.')
+    try {
+      const { data, error } = await supabase.functions.invoke('jarvis-chat', {
+        body: { message: text, history: conversationContext }
+      })
+
+      if (error) {
+        let detail = ''
+        try {
+          const payload = await (error as any).context?.json()
+          detail = payload?.error || ''
+        } catch {
+          // Mantém a mensagem original quando a resposta não contém JSON.
+        }
+        throw new Error(detail || error.message || 'Não foi possível consultar o Gemini.')
+      }
+
+      if (typeof data?.reply !== 'string' || !data.reply.trim()) {
+        throw new Error(data?.error || 'O Gemini não retornou uma resposta válida.')
+      }
+
+      const assistantMessage: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        text: data.reply.trim(),
+        createdAt: new Date().toISOString()
+      }
+
+      setMessages(current => [...current, userMessage, assistantMessage])
+    } catch (error: any) {
+      setMessage(text)
+      notify(error?.message || 'Falha ao conversar com o JARVIS. Tente novamente.')
+    } finally {
+      setIsSending(false)
+    }
   }
 
   const startVoice = () => {
@@ -766,7 +811,7 @@ export default function App() {
 
         {page === 'Conversations' && <section className="panel page-panel chat-panel">
           <div className="panel-title">CONVERSATION CONSOLE <span className="muted">HISTÓRICO LOCAL</span></div>
-          <div className="chat-status"><span className="status-dot" /> Histórico ativo <span className="chat-status-note">Respostas de IA indisponíveis até conectar um provedor</span></div>
+          <div className="chat-status"><span className="status-dot" /> Gemini conectado ao backend <span className="chat-status-note">Gemini 3.8 Flash · chave protegida no Supabase</span></div>
           <div className="voice-toolbar">
             <label htmlFor="jarvis-voice">VOZ DO JARVIS</label>
             <select id="jarvis-voice" value={voiceName} onChange={event => setVoiceName(event.target.value)}>
@@ -781,16 +826,20 @@ export default function App() {
               <Volume2 size={14} /> {speaking ? 'Parar voz' : 'Testar voz'}
             </button>
           </div>
-          <div className="chat-log">
-            <div className="chat-message jarvis"><span>J</span><p>JARVIS online. Posso registrar seus comandos e manter o histórico neste navegador. Para gerar respostas inteligentes, ainda é necessário conectar o núcleo de IA.</p></div>
-            {messages.map(item => <div className="chat-message user" key={item.id}><span>{userInitial}</span><p>{item.text}<small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></p></div>)}
+          <div className="chat-log" aria-live="polite">
+            <div className="chat-message jarvis"><span>J</span><p>JARVIS online. Sou seu assistente pessoal. Posso ajudar com programação, estudos, organização e tecnologia. O que vamos fazer?</p></div>
+            {messages.map(item => <div className={'chat-message ' + (item.role === 'assistant' ? 'jarvis' : 'user')} key={item.id}>
+              <span>{item.role === 'assistant' ? 'J' : userInitial}</span>
+              <p>{item.text}<small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></p>
+            </div>)}
+            {isSending && <div className="chat-message jarvis"><span>J</span><p className="typing-indicator"><i /><i /><i /> <small>JARVIS está pensando...</small></p></div>}
           </div>
           <div className="chat-input">
-            <input value={message} onChange={event => setMessage(event.target.value)} onKeyDown={event => event.key === 'Enter' && send()} placeholder="Digite um comando para registrar..." aria-label="Mensagem para JARVIS" />
-            <button onClick={send} aria-label="Salvar mensagem"><Send size={17} /></button>
-            <button onClick={startVoice} aria-label="Ditado por voz"><Mic size={17} /></button>
+            <input value={message} onChange={event => setMessage(event.target.value)} onKeyDown={event => event.key === 'Enter' && !event.shiftKey && (event.preventDefault(), send())} placeholder="Converse com o JARVIS..." aria-label="Mensagem para JARVIS" disabled={isSending} />
+            <button onClick={send} aria-label="Enviar mensagem" disabled={isSending || !message.trim()}><Send size={17} /></button>
+            <button onClick={startVoice} aria-label="Ditado por voz" disabled={isSending}><Mic size={17} /></button>
           </div>
-          <div className="chat-footer"><span>{messages.length} mensagem(ns) salva(s)</span><button className="text-link" onClick={clearMessages} disabled={!messages.length}><Trash2 size={13} /> Limpar histórico</button></div>
+          <div className="chat-footer"><span>{messages.length} mensagem(ns) no histórico local</span><button className="text-link" onClick={clearMessages} disabled={!messages.length || isSending}><Trash2 size={13} /> Limpar histórico</button></div>
         </section>}
 
         {page === 'Integrations' && <section className="panel page-panel">
