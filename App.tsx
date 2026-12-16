@@ -672,7 +672,7 @@ export default function App() {
             <div className="panel core-panel">
               <div className="panel-title">CORE STATUS <span className="live-tag">● LIVE</span></div>
               {[
-                ['AI Core', 'Provedor não conectado', 'cyan'],
+                ['AI Core', 'Gemini 3.8 Flash · backend', 'cyan'],
                 ['Memory', 'Armazenamento local', 'purple'],
                 ['Voice', listening ? 'Listening' : 'Standby', 'green'],
                 ['Tasks', activeTasks.length + ' pendente(s)', 'blue'],
@@ -709,7 +709,7 @@ export default function App() {
                   ['Local Memory', Database, 'purple', 'Ativo'],
                   ['Calendar Links', CalendarDays, 'yellow', 'Atalho'],
                   ['Integrations', Network, 'blue', 'Atalhos'],
-                  ['AI Provider', BrainCircuit, 'green', 'Pendente']
+                  ['AI Provider', BrainCircuit, 'green', 'Ativo']
                 ].map(([name, Icon, color, status]: any) => <div className="agent-card" key={name}>
                   <span className={'agent-icon ' + color}><Icon size={18} /></span><div><b>{name}</b><small>{status}</small></div><span className="agent-indicator" />
                 </div>)}
@@ -874,15 +874,15 @@ export default function App() {
 
         {page === 'AI Core' && <section className="panel page-panel">
           <div className="panel-title">AI CORE <span className="muted">CONFIGURATION STATUS</span></div>
-          <div className="module-hero"><span className="module-icon"><BrainCircuit size={30} /></span><div><h3>Núcleo de inteligência</h3><p>A interface está pronta, mas o site ainda não possui um provedor de IA conectado para gerar respostas.</p></div></div>
+          <div className="module-hero"><span className="module-icon"><BrainCircuit size={30} /></span><div><h3>Núcleo de inteligência</h3><p>O chat já envia mensagens ao Gemini 3.8 Flash por uma Edge Function autenticada do Supabase. A chave de API permanece no servidor.</p></div></div>
           <div className="status-list">
             <div><span>Autenticação</span><b className="positive">Supabase ativo</b></div>
             <div><span>Histórico de conversas</span><b className="positive">Armazenamento local ativo</b></div>
             <div><span>Reconhecimento de voz</span><b>{recognitionSupported ? 'Disponível neste navegador' : 'Não suportado'}</b></div>
-            <div><span>Modelo de IA</span><b className="pending">Não configurado</b></div>
+            <div><span>Modelo de IA</span><b className="positive">Gemini 3.8 Flash · backend ativo</b></div>
             <div><span>Memória entre dispositivos</span><b className="pending">Backend necessário</b></div>
           </div>
-          <div className="notice-panel"><ShieldCheck size={17} /><p>Chaves de API não devem ser colocadas no navegador. A integração com Gemini ou outro provedor deve ser executada por uma função segura no backend.</p></div>
+          <div className="notice-panel"><ShieldCheck size={17} /><p>A chave Gemini é lida pelo secret GEMINI_API_KEY dentro do Supabase e não é enviada ao navegador. O histórico desta versão continua armazenado apenas neste navegador.</p></div>
           <button className="outline" onClick={() => navigate('Integrations')}>Ver integrações disponíveis <ChevronRight size={14} /></button>
         </section>}
 
