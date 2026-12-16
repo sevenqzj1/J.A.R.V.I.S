@@ -528,13 +528,13 @@ export default function App() {
       while (true) {
         const { value, done } = await reader.read()
         if (done) break
-        buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\\r\\n/g, '\\n')
+        buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n')
 
-        let boundary = buffer.indexOf('\\n\\n')
+        let boundary = buffer.indexOf('\n\n')
         while (boundary !== -1) {
           const block = buffer.slice(0, boundary)
           buffer = buffer.slice(boundary + 2)
-          const dataLine = block.split('\\n').find(line => line.startsWith('data:'))
+          const dataLine = block.split('\n').find(line => line.startsWith('data:'))
           if (dataLine) {
             const raw = dataLine.slice(5).trim()
             if (raw) {
@@ -546,7 +546,7 @@ export default function App() {
               }
             }
           }
-          boundary = buffer.indexOf('\\n\\n')
+          boundary = buffer.indexOf('\n\n')
         }
       }
 
