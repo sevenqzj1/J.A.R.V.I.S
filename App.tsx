@@ -416,13 +416,9 @@ export default function App() {
     setQuery('')
   }
 
-  const send = async () => {
-    const text = message.trim()
+  const send = async (messageOverride?: string) => {
+    const text = (messageOverride ?? message).trim()
     if (!text || isSending) return
-    if (!supabase) {
-      notify('A conexão com o Supabase não está configurada neste site.')
-      return
-    }
 
     const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
@@ -430,9 +426,70 @@ export default function App() {
       text,
       createdAt: new Date().toISOString()
     }
+    const assistantMessage = (reply: string): ChatMessage => ({
+      id: crypto.randomUUID(),
+      role: 'assistant',
+      text: reply,
+      createdAt: new Date().toISOString()
+    })
+    const addLocalReply = (reply: string) => {
+      setMessages(current => [...current, userMessage, assistantMessage(reply)])
+      setMessage('')
+    }
+
+    // Comandos de tarefas são resolvidos localmente, sem esperar a API do Gemini.
+    const addMatch = text.match(/^(?:jarvis[, ]*)?(?:adiciona(?:r)?|cria(?:r)?|registra(?:r)?|anota(?:r)?|inclui(?:r)?)\s+(?:uma\s+)?(?:nova\s+)?(?:tarefa|miss[aã]o|lembrete)(?:\s+(?:para|de))?\s*:?\s*(.+)$/i)
+      || text.match(/^(?:jarvis[, ]*)?me\s+lembra(?:r)?\s+de\s+(.+)$/i)
+    const listIntent = /\b(minhas\s+(?:tarefas|miss[oõ]es)|(?:lista|mostra|verifica|confere|consulta|quais|quantas)\b.*\b(?:tarefas|miss[oõ]es)|\b(?:tarefas|miss[oõ]es)\b.*\b(?:pendentes|em aberto|conclu[ií]das|status)\b)/i.test(text)
+    const completeMatch = text.match(/^(?:jarvis[, ]*)?(?:conclui(?:r)?|finalizei|terminei|marca(?:r)?\s+como\s+conclu[ií]da)\s+(?:a\s+)?(?:tarefa\s+)?(.+)$/i)
+    const reopenMatch = text.match(/^(?:jarvis[, ]*)?(?:reabre(?:r)?|reativa(?:r)?)\s+(?:a\s+)?(?:tarefa\s+)?(.+)$/i)
+
+    if (addMatch) {
+      const title = (addMatch[1] || '').trim().replace(/[.!?]+$/, '')
+      if (title.length < 2) {
+        addLocalReply('Diga o nome da tarefa. Exemplo: “adiciona tarefa estudar JavaScript”.')
+        return
+      }
+      const task: Task = { id: crypto.randomUUID(), title, createdAt: new Date().toISOString(), completed: false }
+      setTasks(current => [task, ...current])
+      addLocalReply('Tarefa adicionada: “' + title + '”. Ela já aparece na seção Tasks.')
+      return
+    }
+
+    if (listIntent) {
+      const pending = tasks.filter(task => !task.completed)
+      const done = tasks.filter(task => task.completed)
+      const pendingText = pending.length
+        ? pending.map((task, index) => (index + 1) + '. ' + task.title).join('\n')
+        : 'Nenhuma tarefa pendente.'
+      const doneText = done.length
+        ? done.map(task => '• ' + task.title).join('\n')
+        : 'Nenhuma tarefa concluída.'
+      addLocalReply('Status das suas tarefas\n\nPendentes (' + pending.length + '):\n' + pendingText + '\n\nConcluídas (' + done.length + '):\n' + doneText)
+      return
+    }
+
+    if (completeMatch || reopenMatch) {
+      const target = (completeMatch?.[1] || reopenMatch?.[1] || '').trim().replace(/[.!?]+$/, '')
+      const match = tasks.find(task => task.title.toLocaleLowerCase('pt-BR') === target.toLocaleLowerCase('pt-BR'))
+        || tasks.find(task => task.title.toLocaleLowerCase('pt-BR').includes(target.toLocaleLowerCase('pt-BR')))
+      if (!match) {
+        addLocalReply('Não encontrei uma tarefa com esse nome. Peça para eu listar suas tarefas e confira o título.')
+        return
+      }
+      const completed = !!completeMatch
+      setTasks(current => current.map(task => task.id === match.id ? { ...task, completed } : task))
+      addLocalReply(completed ? 'Tarefa marcada como concluída: “' + match.title + '”.' : 'Tarefa reaberta: “' + match.title + '”.')
+      return
+    }
+
+    if (!supabase) {
+      notify('A conexão com o Supabase não está configurada neste site.')
+      return
+    }
 
     const conversationContext = [
-      ...messages.slice(-10).map(item => ({ role: item.role, text: item.text })),
+      ...messages.slice(-6).map(item => ({ role: item.role, text: item.text.slice(0, 1800) })),
       { role: 'user' as const, text }
     ]
 
@@ -458,14 +515,7 @@ export default function App() {
         throw new Error(data?.error || 'O Gemini não retornou uma resposta válida.')
       }
 
-      const assistantMessage: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        text: data.reply.trim(),
-        createdAt: new Date().toISOString()
-      }
-
-      setMessages(current => [...current, userMessage, assistantMessage])
+      setMessages(current => [...current, userMessage, assistantMessage(data.reply.trim())])
     } catch (error: any) {
       setMessage(text)
       notify(error?.message || 'Falha ao conversar com o JARVIS. Tente novamente.')
@@ -498,9 +548,8 @@ export default function App() {
     recognition.onresult = (event: any) => {
       const recognizedText = event.results?.[0]?.[0]?.transcript || ''
       if (recognizedText) {
-        setMessage(recognizedText)
-        notify('Voz reconhecida. Revise o texto e envie o comando.')
         navigate('Conversations')
+        void send(recognizedText)
       }
     }
     recognition.onerror = (event: any) => {
