@@ -441,7 +441,7 @@ export default function App() {
     const addMatch = text.match(/^(?:jarvis[, ]*)?(?:adiciona(?:r)?|cria(?:r)?|registra(?:r)?|anota(?:r)?|inclui(?:r)?)\s+(?:uma\s+)?(?:nova\s+)?(?:tarefa|miss[aã]o|lembrete)(?:\s+(?:para|de))?\s*:?\s*(.+)$/i)
       || text.match(/^(?:jarvis[, ]*)?me\s+lembra(?:r)?\s+de\s+(.+)$/i)
     const listIntent = /\b(minhas\s+(?:tarefas|miss[oõ]es)|(?:lista|mostra|verifica|confere|consulta|quais|quantas)\b.*\b(?:tarefas|miss[oõ]es)|\b(?:tarefas|miss[oõ]es)\b.*\b(?:pendentes|em aberto|conclu[ií]das|status)\b)/i.test(text)
-    const completeMatch = text.match(/^(?:jarvis[, ]*)?(?:conclui(?:r)?|finalizei|terminei|marca(?:r)?\s+como\s+conclu[ií]da)\s+(?:a\s+)?(?:tarefa\s+)?(.+)$/i)
+    const completeMatch = text.match(/^(?:jarvis[, ]*)?(?:conclu[ií](?:r)?|finalizei|terminei|marca(?:r)?\s+como\s+conclu[ií]da)\s+(?:a\s+)?(?:tarefa\s+)?(.+)$/i)
     const reopenMatch = text.match(/^(?:jarvis[, ]*)?(?:reabre(?:r)?|reativa(?:r)?)\s+(?:a\s+)?(?:tarefa\s+)?(.+)$/i)
 
     if (addMatch) {
