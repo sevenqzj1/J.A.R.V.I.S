@@ -232,6 +232,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [isSending, setIsSending] = useState(false)
+  const [streamingReply, setStreamingReply] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>(() => readLocal<ChatMessage[]>(MESSAGES_KEY, []))
   const [notice, setNotice] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
@@ -494,30 +495,67 @@ export default function App() {
     ]
 
     setIsSending(true)
+    setStreamingReply('')
     setMessage('')
     try {
-      const { data, error } = await supabase.functions.invoke('jarvis-chat', {
-        body: { message: text, history: conversationContext }
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+      const accessToken = sessionData.session?.access_token
+      if (sessionError || !accessToken || !supabaseUrl || !supabaseKey) {
+        throw new Error('Sua sessão expirou. Entre novamente no JARVIS.')
+      }
+
+      const response = await fetch(supabaseUrl + '/functions/v1/jarvis-chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': supabaseKey,
+          'Authorization': 'Bearer ' + accessToken
+        },
+        body: JSON.stringify({ message: text, history: conversationContext })
       })
 
-      if (error) {
-        let detail = ''
-        try {
-          const payload = await (error as any).context?.json()
-          detail = payload?.error || ''
-        } catch {
-          // Mantém a mensagem original quando a resposta não contém JSON.
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}))
+        throw new Error(payload?.error || 'Não foi possível conectar ao Gemini. Tente novamente.')
+      }
+      if (!response.body) throw new Error('O navegador não conseguiu iniciar a resposta em tempo real.')
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let reply = ''
+
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+
+        let boundary = buffer.indexOf('\\n\\n')
+        while (boundary !== -1) {
+          const block = buffer.slice(0, boundary)
+          buffer = buffer.slice(boundary + 2)
+          const dataLine = block.split('\\n').find(line => line.startsWith('data:'))
+          if (dataLine) {
+            const raw = dataLine.slice(5).trim()
+            if (raw) {
+              const payload = JSON.parse(raw)
+              if (payload.error) throw new Error(payload.error)
+              if (typeof payload.delta === 'string') {
+                reply += payload.delta
+                setStreamingReply(reply)
+              }
+            }
+          }
+          boundary = buffer.indexOf('\\n\\n')
         }
-        throw new Error(detail || error.message || 'Não foi possível consultar o Gemini.')
       }
 
-      if (typeof data?.reply !== 'string' || !data.reply.trim()) {
-        throw new Error(data?.error || 'O Gemini não retornou uma resposta válida.')
-      }
-
-      setMessages(current => [...current, userMessage, assistantMessage(data.reply.trim())])
+      if (!reply.trim()) throw new Error('O Gemini encerrou a conexão sem retornar uma resposta.')
+      setMessages(current => [...current, userMessage, assistantMessage(reply.trim())])
+      setStreamingReply('')
     } catch (error: any) {
       setMessage(text)
+      setStreamingReply('')
       notify(error?.message || 'Falha ao conversar com o JARVIS. Tente novamente.')
     } finally {
       setIsSending(false)
@@ -881,7 +919,7 @@ export default function App() {
               <span>{item.role === 'assistant' ? 'J' : userInitial}</span>
               <p>{item.text}<small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></p>
             </div>)}
-            {isSending && <div className="chat-message jarvis"><span>J</span><p className="typing-indicator"><i /><i /><i /> <small>JARVIS está pensando...</small></p></div>}
+            {isSending && <div className="chat-message jarvis"><span>J</span>{streamingReply ? <p>{streamingReply}<small>Resposta em tempo real...</small></p> : <p className="typing-indicator"><i /><i /><i /> <small>Conectando ao Gemini...</small></p>}</div>}
           </div>
           <div className="chat-input">
             <input value={message} onChange={event => setMessage(event.target.value)} onKeyDown={event => event.key === 'Enter' && !event.shiftKey && (event.preventDefault(), send())} placeholder="Converse com o JARVIS..." aria-label="Mensagem para JARVIS" disabled={isSending} />
