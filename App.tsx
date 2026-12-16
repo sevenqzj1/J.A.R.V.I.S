@@ -885,7 +885,7 @@ export default function App() {
           </div>
           <div className="chat-input">
             <input value={message} onChange={event => setMessage(event.target.value)} onKeyDown={event => event.key === 'Enter' && !event.shiftKey && (event.preventDefault(), send())} placeholder="Converse com o JARVIS..." aria-label="Mensagem para JARVIS" disabled={isSending} />
-            <button onClick={send} aria-label="Enviar mensagem" disabled={isSending || !message.trim()}><Send size={17} /></button>
+            <button onClick={() => send()} aria-label="Enviar mensagem" disabled={isSending || !message.trim()}><Send size={17} /></button>
             <button onClick={startVoice} aria-label="Ditado por voz" disabled={isSending}><Mic size={17} /></button>
           </div>
           <div className="chat-footer"><span>{messages.length} mensagem(ns) no histórico local</span><button className="text-link" onClick={clearMessages} disabled={!messages.length || isSending}><Trash2 size={13} /> Limpar histórico</button></div>
