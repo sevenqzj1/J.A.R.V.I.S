@@ -121,9 +121,9 @@ O reconhecimento de aplicativos instalados depende de eles estarem registrados n
 | Supabase Edge Functions | Backend para comunicação com os serviços de IA |
 | Google Gemini | Modelo de inteligência artificial |
 | Gemini TTS | Geração de respostas em áudio pelo backend |
-| Electron 39 | Aplicativo Desktop para Windows |
+| Electron 45 | Aplicativo Desktop para Windows |
 | electron-updater | Verificação e instalação de atualizações |
-| electron-builder | Empacotamento do instalador Windows |
+| electron-builder 26 | Empacotamento do instalador Windows |
 | GitHub Actions | Automação de validação, build e publicação |
 | Render | Hospedagem do painel web |
 
@@ -160,6 +160,11 @@ J.A.R.V.I.S/
 │
 ├── .github/
 │   ├── dependabot.yml              # Atualizações automáticas de dependências e Actions
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.yml
+│   │   └── feature_request.yml
+│   ├── pull_request_template.md
+│   ├── dependabot.yml
 │   └── workflows/
 │       └── build-desktop.yml       # Auditoria, validação e build do Desktop
 │
@@ -180,7 +185,6 @@ J.A.R.V.I.S/
 │   └── style.css                   # Estilos do Desktop
 │
 ├── src/
-│   ├── App.tsx                     # Arquivo legado; a entrada atual importa ../App
 │   ├── enhancements.css            # Ajustes visuais complementares
 │   ├── main.tsx                    # Entrada da aplicação React
 │   ├── orb-interaction.ts          # Interações do núcleo visual
@@ -190,6 +194,7 @@ J.A.R.V.I.S/
 ├── .env.example                    # Modelo seguro das variáveis públicas do painel
 ├── .gitignore                      # Exclusão de segredos e artefatos locais
 ├── App.tsx                         # Aplicação principal do painel Web
+├── CONTRIBUTING.md                 # Guia de contribuição
 ├── DESKTOP.md                      # Documentação específica do Desktop
 ├── index.html                      # Documento HTML do painel
 ├── package.json                    # Dependências, scripts e configuração Electron
