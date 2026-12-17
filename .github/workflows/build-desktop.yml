@@ -24,6 +24,10 @@ on:
       - feature/jarvis-smart-app-launcher
       - feature/jarvis-desktop-redesign
 
+concurrency:
+  group: jarvis-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
