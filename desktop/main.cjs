@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage, session, dialog } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const { execFile } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -74,6 +75,21 @@ let tray;
 let isQuitting = false;
 let installedAppsCache = { expiresAt: 0, apps: null, pending: null };
 
+function writeLog(level, message) {
+  try {
+    const directory = path.join(app.getPath('userData'), 'logs');
+    fs.mkdirSync(directory, { recursive: true });
+    const safeMessage = String(message || 'Erro sem detalhes').slice(0, 4000);
+    fs.appendFileSync(
+      path.join(directory, 'jarvis.log'),
+      new Date().toISOString() + ' [' + level + '] ' + safeMessage + '\\n',
+      'utf8'
+    );
+  } catch {
+    // Falha de logging não deve impedir o funcionamento do agente.
+  }
+}
+
 function configureAutoUpdates() {
   if (!app.isPackaged || process.platform !== 'win32') return;
   autoUpdater.autoDownload = true;
@@ -96,6 +112,7 @@ function configureAutoUpdates() {
     if (result.response === 0) autoUpdater.quitAndInstall();
   });
   autoUpdater.on('error', (error) => {
+    writeLog('ERROR', 'Updater: ' + (error?.message || error));
     console.error('[JARVIS updater]', error?.message || error);
   });
   setTimeout(() => autoUpdater.checkForUpdates().catch((error) => {
@@ -383,6 +400,9 @@ function createWindow() {
     },
   });
 
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    writeLog('ERROR', 'Renderer encerrado: ' + JSON.stringify(details));
+  });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     try {
       const parsed = new URL(url);
@@ -416,6 +436,19 @@ function createTray() {
   ]));
   tray.on('double-click', () => mainWindow?.show());
 }
+
+process.on('uncaughtException', (error) => {
+  writeLog('FATAL', error?.stack || error?.message || error);
+  dialog.showErrorBox('JARVIS encontrou um erro', 'O aplicativo encontrou um erro inesperado. Um registro foi salvo em logs/jarvis.log.');
+  app.quit();
+});
+process.on('unhandledRejection', (reason) => {
+  writeLog('ERROR', 'Promise rejeitada: ' + (reason?.stack || reason?.message || reason));
+});
+
+app.on('child-process-gone', (_event, details) => {
+  writeLog('ERROR', 'Processo filho encerrado: ' + JSON.stringify(details));
+});
 
 app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
