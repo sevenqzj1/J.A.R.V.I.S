@@ -1,0 +1,12 @@
+project_id = "ruijiogxyorxmpottdmn"
+
+[functions.jarvis-chat]
+verify_jwt = true
+
+[functions.jarvis-voice]
+verify_jwt = true
+
+# O callback OAuth do Google não recebe JWT do usuário.
+# A função valida o state de uso único e a expiração antes de associar tokens.
+[functions.jarvis-google-calendar]
+verify_jwt = false
