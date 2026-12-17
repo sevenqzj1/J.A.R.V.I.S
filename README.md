@@ -371,6 +371,29 @@ A reprodução por voz utiliza a função `jarvis-voice`, que recebe o texto e a
 
 **Importante:** a chave de API não deve ser chamada diretamente pelo frontend. O backend é responsável por proteger credenciais e controlar o acesso.
 
+### Sequência de uma mensagem
+
+```mermaid
+sequenceDiagram
+    actor U as Usuário
+    participant W as Painel React
+    participant A as Supabase Auth
+    participant E as Edge Function jarvis-chat
+    participant D as Banco Supabase
+    participant G as Gemini API
+
+    U->>W: Envia mensagem
+    W->>A: Obtém sessão/JWT
+    W->>E: POST + JWT + mensagem
+    E->>E: verify_jwt + auth.getUser()
+    E->>D: consume_jarvis_rate_limit(user_id, chat)
+    D-->>E: permitido / limite excedido
+    E->>G: Solicita resposta em streaming
+    G-->>E: Eventos de texto
+    E-->>W: SSE com deltas e conclusão
+    W-->>U: Exibe resposta progressivamente
+```
+
 ## 🎙️ Assistente de voz
 
 No painel Web, o usuário pode utilizar o microfone para converter fala em texto e revisar o comando antes de enviá-lo.
