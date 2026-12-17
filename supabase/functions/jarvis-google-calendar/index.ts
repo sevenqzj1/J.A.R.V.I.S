@@ -80,12 +80,16 @@ async function callback(req: Request) {
   if (!code || !state) return redirect(app + "/?calendar=error");
   const db = admin();
   const hash = await sha256(state);
-  const { data: pending, error: lookupError } = await db.from("jarvis_google_oauth_states")
-    .select("user_id,expires_at").eq("state_hash", hash).maybeSingle();
-  if (lookupError || !pending || new Date(pending.expires_at).getTime() < Date.now()) {
+  // Consume o state com DELETE ... RETURNING em uma única operação para impedir replay/race.
+  const { data: pending, error: consumeError } = await db.from("jarvis_google_oauth_states")
+    .delete()
+    .eq("state_hash", hash)
+    .gt("expires_at", new Date().toISOString())
+    .select("user_id,expires_at")
+    .maybeSingle();
+  if (consumeError || !pending) {
     return redirect(app + "/?calendar=invalid_state");
   }
-  await db.from("jarvis_google_oauth_states").delete().eq("state_hash", hash);
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "Content-Type":"application/x-www-form-urlencoded" },
     body: new URLSearchParams({
