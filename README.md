@@ -159,8 +159,18 @@ Estrutura dos arquivos atualmente presentes na branch principal:
 J.A.R.V.I.S/
 │
 ├── .github/
+│   ├── dependabot.yml              # Atualizações automáticas de dependências e Actions
 │   └── workflows/
-│       └── build-desktop.yml       # Build e publicação do Desktop
+│       └── build-desktop.yml       # Auditoria, validação e build do Desktop
+│
+├── supabase/
+│   ├── config.toml                 # Política verify_jwt das Edge Functions
+│   ├── functions/
+│   │   ├── jarvis-chat/index.ts    # Gemini Chat, autenticação e limite por usuário
+│   │   ├── jarvis-voice/index.ts   # Gemini TTS, autenticação e limite por usuário
+│   │   └── jarvis-google-calendar/index.ts # OAuth e callback do Calendar
+│   └── migrations/
+│       └── 20261217113136_jarvis_user_rate_limits.sql
 │
 ├── desktop/
 │   ├── index.html                  # Interface do agente Desktop
@@ -177,6 +187,8 @@ J.A.R.V.I.S/
 │   ├── style.css                   # Estilos da aplicação
 │   └── vite-env.d.ts               # Tipos do ambiente Vite
 │
+├── .env.example                    # Modelo seguro das variáveis públicas do painel
+├── .gitignore                      # Exclusão de segredos e artefatos locais
 ├── App.tsx                         # Aplicação principal do painel Web
 ├── DESKTOP.md                      # Documentação específica do Desktop
 ├── index.html                      # Documento HTML do painel
@@ -288,14 +300,27 @@ Para desenvolvimento local, inclua a URL local utilizada pelo Vite. Para produç
 
 ### 4. Configurar as Edge Functions
 
-O código do painel espera as seguintes funções no Supabase:
+As implementações estão versionadas em `supabase/functions/`:
 
-| Função | Responsabilidade |
-|---|---|
-| `jarvis-chat` | Enviar mensagens ao Gemini e retornar respostas |
-| `jarvis-voice` | Gerar áudio a partir do texto do assistente |
+| Função | Autenticação | Responsabilidade |
+|---|---|---|
+| `jarvis-chat` | JWT obrigatório | Enviar mensagens ao Gemini e retornar respostas em streaming |
+| `jarvis-voice` | JWT obrigatório | Gerar áudio a partir do texto do assistente |
+| `jarvis-google-calendar` | JWT na inicialização OAuth; callback público com state de uso único | Conectar e operar o Google Calendar |
 
-Essas funções devem estar implantadas no projeto Supabase e configuradas para validar a sessão/autorização conforme a implementação do backend.
+As funções `jarvis-chat` e `jarvis-voice` verificam o JWT na plataforma e validam a identidade com Supabase Auth antes de chamar o Gemini. Ambas aplicam limite por usuário em janela de 60 segundos: 20 chamadas de chat e 12 gerações de voz. O limite é armazenado no banco e aplicado por uma função SQL atômica.
+
+A função `jarvis-google-calendar` mantém `verify_jwt = false` porque o callback OAuth do Google não envia o JWT do usuário. A rota de início exige sessão autenticada e o callback valida um `state` aleatório, de uso único e com expiração. Não altere essa configuração sem redesenhar o fluxo OAuth.
+
+Para implantar ou atualizar as funções, utilize a Supabase CLI no projeto correto:
+
+```bash
+supabase functions deploy jarvis-chat
+supabase functions deploy jarvis-voice
+supabase functions deploy jarvis-google-calendar
+```
+
+O arquivo `supabase/config.toml` registra a política de JWT para evitar divergência entre ambiente local e produção.
 
 ### 5. Configurar a chave Gemini no servidor
 
@@ -307,7 +332,7 @@ supabase secrets set GEMINI_API_KEY=SUA_CHAVE_GEMINI
 
 A chave deve permanecer no ambiente seguro do Supabase. **Nunca** coloque `GEMINI_API_KEY` em variáveis `VITE_*`, no código do navegador ou em commits.
 
-> Este repositório contém o cliente do painel. As implementações das Edge Functions precisam estar disponíveis no projeto Supabase correspondente; elas não aparecem na árvore atual deste repositório.
+> O código das funções JARVIS está versionado em `supabase/functions/`. Os secrets de produção continuam configurados diretamente no Supabase e nunca devem ser adicionados ao Git.
 
 Documentação oficial: https://supabase.com/docs/guides/functions
 
@@ -319,6 +344,7 @@ Documentação oficial: https://supabase.com/docs/guides/functions
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Web / Render | Chave pública do cliente Supabase |
 | `VITE_SUPABASE_ANON_KEY` | Web / Render | Alternativa legada para a chave pública |
 | `GEMINI_API_KEY` | Secrets do Supabase | Chave privada utilizada pelo backend de IA |
+| `SUPABASE_SERVICE_ROLE_KEY` | Ambiente interno das Edge Functions | Acesso privilegiado usado exclusivamente para aplicar rate limiting; nunca expor no frontend |
 
 As variáveis com prefixo `VITE_` são incorporadas ao bundle do frontend. Portanto, só devem conter informações que possam ser expostas ao navegador, como a chave pública do Supabase.
 
@@ -461,14 +487,20 @@ Não configure a chave privada do Gemini no Render frontend. Ela deve permanecer
 
 ## 🛡️ Segurança
 
-O projeto adota algumas separações importantes:
+O projeto adota as seguintes proteções:
 
-- Autenticação centralizada no Supabase.
-- Chave Gemini mantida no backend, fora do bundle web.
-- Comunicação do Desktop com a interface por uma ponte preload.
-- Abertura de endereços web limitada a HTTP e HTTPS no agente Desktop.
-- Fechamento de programas limitado a uma lista explícita.
-- O agente não deve executar comandos arbitrários enviados pelo usuário no terminal.
+- `jarvis-chat` e `jarvis-voice` exigem JWT válido e confirmam o usuário com Supabase Auth.
+- Rate limiting persistente por usuário: 20 chamadas de chat/minuto e 12 gerações de voz/minuto. Se a verificação de limite falhar, a função bloqueia a chamada ao Gemini.
+- Corpos JSON validados no servidor, com limite de tamanho, formato e comprimento dos textos.
+- Chaves Gemini e service role permanecem nos secrets do Supabase.
+- Electron executa com `contextIsolation: true`, `nodeIntegration: false` e `sandbox: true`.
+- CSP do Desktop bloqueia scripts remotos, objetos, frames e formulários.
+- IPC valida a janela e o frame remetentes antes de aceitar comandos.
+- Aplicativos são iniciados por `execFile`, com executável permitido e argumentos separados; texto do usuário não é passado a um shell.
+- Fechar aplicativos exige confirmação explícita em uma janela nativa.
+- GitHub Actions utiliza versões fixadas por SHA e executa `npm audit`.
+- Dependabot acompanha atualizações de dependências e Actions.
+- `.gitignore` bloqueia arquivos de ambiente e certificados; use `.env.example` apenas como modelo.
 
 Boas práticas para quem desenvolve:
 
