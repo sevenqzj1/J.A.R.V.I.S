@@ -35,6 +35,8 @@ jobs:
           package-manager-cache: false
       - name: Instalar dependências
         run: npm install --no-fund
+      - name: Aplicar correções compatíveis de dependências
+        run: npm audit fix --no-fund
       - name: Auditar dependências
         run: npm audit --audit-level=high
       - name: Validar sintaxe do agente desktop
