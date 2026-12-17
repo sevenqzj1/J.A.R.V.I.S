@@ -15,7 +15,7 @@
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "electron-updater": "^6.6.2"
+    "electron-updater": "6.6.2"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
@@ -23,8 +23,8 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
-    "electron": "^39.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "45.8.1",
+    "electron-builder": "26.18.1"
   },
   "build": {
     "appId": "com.jarvis.commandcenter",
