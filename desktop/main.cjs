@@ -2,6 +2,7 @@ const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage, session, di
 const { autoUpdater } = require('electron-updater');
 const { execFile } = require('node:child_process');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const APP_CATALOG = {
   chrome: { label: 'Google Chrome', image: 'chrome.exe', launch: 'chrome.exe' },
@@ -390,7 +391,7 @@ function createWindow() {
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const expected = 'file://' + path.join(__dirname, 'index.html').replace(/\\\\/g, '/');
+    const expected = pathToFileURL(path.join(__dirname, 'index.html')).href;
     if (url !== expected) event.preventDefault();
   });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
@@ -426,7 +427,7 @@ app.whenReady().then(() => {
     if (event.senderFrame !== mainWindow.webContents.mainFrame) return false;
     try {
       const url = new URL(event.senderFrame.url);
-      return url.protocol === 'file:' && path.resolve(decodeURIComponent(url.pathname)) === path.resolve(path.join(__dirname, 'index.html'));
+      return url.protocol === 'file:' && pathToFileURL(path.join(__dirname, 'index.html')).href === event.senderFrame.url;
     } catch {
       return false;
     }
