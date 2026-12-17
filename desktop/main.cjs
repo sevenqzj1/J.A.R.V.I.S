@@ -128,7 +128,8 @@ function launchApplication(appInfo) {
       resolve({ ok: false, message: 'O controle de aplicativos está configurado para Windows.' });
       return;
     }
-    execFile('cmd.exe', ['/c', 'start', '', appInfo.launch], { windowsHide: true }, (error) => {
+    // Executa somente o binário previamente permitido no catálogo; nunca passa texto do usuário ao shell.
+    execFile(appInfo.launch, [], { windowsHide: true, timeout: 10000 }, (error) => {
       if (error) resolve({ ok: false, message: 'Não consegui abrir ' + appInfo.label + '. Verifique se está instalado.' });
       else resolve({ ok: true, message: appInfo.label + ' aberto.' });
     });
@@ -291,7 +292,20 @@ async function executeCommand(rawCommand) {
   for (const item of APP_ALIASES) {
     if (item.keys.some((key) => target === key || target.includes(key))) {
       const appInfo = APP_CATALOG[item.id];
-      if (isClose) return closeApplication(appInfo);
+      if (isClose) {
+        const confirmation = await dialog.showMessageBox(mainWindow || undefined, {
+          type: 'warning',
+          title: 'Confirmar ação do JARVIS',
+          message: 'Deseja realmente fechar ' + appInfo.label + '?',
+          detail: 'O comando veio da interface de voz ou texto. Confirme manualmente para continuar.',
+          buttons: ['Cancelar', 'Fechar aplicativo'],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true,
+        });
+        if (confirmation.response !== 1) return { ok: false, message: 'Ação cancelada. Nenhum aplicativo foi fechado.' };
+        return closeApplication(appInfo);
+      }
       if (isOpen) return launchApplication(appInfo);
     }
   }
@@ -368,6 +382,17 @@ function createWindow() {
     },
   });
 
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:') shell.openExternal(parsed.toString());
+    } catch { /* Bloqueia destinos inválidos. */ }
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const expected = 'file://' + path.join(__dirname, 'index.html').replace(/\\\\/g, '/');
+    if (url !== expected) event.preventDefault();
+  });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   if (app.getLoginItemSettings().wasOpenedAtLogin) mainWindow.once('ready-to-show', () => mainWindow?.hide());
   mainWindow.on('close', (event) => {
@@ -395,16 +420,44 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
     callback(permission === 'media' || permission === 'notifications');
   });
-  ipcMain.handle('jarvis:execute', (_event, command) => executeCommand(command));
-  ipcMain.handle('jarvis:open-dashboard', async () => {
+  const isTrustedRenderer = (event) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return false;
+    if (event.sender !== mainWindow.webContents) return false;
+    if (event.senderFrame !== mainWindow.webContents.mainFrame) return false;
+    try {
+      const url = new URL(event.senderFrame.url);
+      return url.protocol === 'file:' && path.resolve(decodeURIComponent(url.pathname)) === path.resolve(path.join(__dirname, 'index.html'));
+    } catch {
+      return false;
+    }
+  };
+  const rejectUntrusted = (event) => {
+    if (isTrustedRenderer(event)) return false;
+    console.warn('[JARVIS security] IPC rejeitado: remetente não confiável.');
+    return true;
+  };
+
+  ipcMain.handle('jarvis:execute', (event, command) => {
+    if (rejectUntrusted(event)) return { ok: false, message: 'Origem da solicitação não autorizada.' };
+    if (typeof command !== 'string' || command.length < 1 || command.length > 240) {
+      return { ok: false, message: 'Comando inválido: informe até 240 caracteres.' };
+    }
+    return executeCommand(command);
+  });
+  ipcMain.handle('jarvis:open-dashboard', async (event) => {
+    if (rejectUntrusted(event)) return { ok: false };
     await shell.openExternal('https://jarvis-command-center-dl3u.onrender.com');
     return { ok: true };
   });
-  ipcMain.handle('jarvis:set-autostart', (_event, enabled) => {
-    app.setLoginItemSettings({ openAtLogin: Boolean(enabled), openAsHidden: true });
+  ipcMain.handle('jarvis:set-autostart', (event, enabled) => {
+    if (rejectUntrusted(event) || typeof enabled !== 'boolean') return false;
+    app.setLoginItemSettings({ openAtLogin: enabled, openAsHidden: true });
     return app.getLoginItemSettings().openAtLogin;
   });
-  ipcMain.handle('jarvis:get-autostart', () => app.getLoginItemSettings().openAtLogin);
+  ipcMain.handle('jarvis:get-autostart', (event) => {
+    if (rejectUntrusted(event)) return false;
+    return app.getLoginItemSettings().openAtLogin;
+  });
 
   createWindow();
   createTray();
