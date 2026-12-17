@@ -27,14 +27,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Configurar Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           package-manager-cache: false
       - name: Instalar dependências
-        run: npm install --no-audit --no-fund
+        run: npm install --no-fund
+      - name: Auditar dependências
+        run: npm audit --audit-level=high
       - name: Validar sintaxe do agente desktop
         run: |
           node --check desktop/main.cjs
@@ -51,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run desktop:build -- --publish always
       - name: Publicar instalador como artefato
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: JARVIS-Desktop-Windows
           path: release/*.exe
