@@ -10,9 +10,14 @@ on:
         default: false
   push:
     paths:
+      - "App.tsx"
+      - "src/**"
+      - "style.css"
+      - "index.html"
       - "desktop/**"
+      - "supabase/**"
       - "package.json"
-      - ".github/workflows/build-desktop.yml"
+      - ".github/**"
     branches:
       - main
       - feature/jarvis-ux-upgrade
