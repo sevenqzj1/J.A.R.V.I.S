@@ -140,13 +140,20 @@ function extractTarget(command) {
     .trim();
 }
 
-function launchApplication(appInfo) {
+async function launchApplication(appInfo) {
+  if (process.platform !== 'win32') {
+    return { ok: false, message: 'O controle de aplicativos está configurado para Windows.' };
+  }
+
+  // Prefere o atalho registrado no Windows; não envia texto do usuário a um shell.
+  try {
+    const installed = await findInstalledApplication(appInfo.label);
+    if (installed.match) return launchInstalledApplication(installed.match);
+  } catch {
+    writeLog('WARN', 'Não foi possível localizar atalho para ' + appInfo.label + '. Tentando o executável permitido.');
+  }
+
   return new Promise((resolve) => {
-    if (process.platform !== 'win32') {
-      resolve({ ok: false, message: 'O controle de aplicativos está configurado para Windows.' });
-      return;
-    }
-    // Executa somente o binário previamente permitido no catálogo; nunca passa texto do usuário ao shell.
     execFile(appInfo.launch, [], { windowsHide: true, timeout: 10000 }, (error) => {
       if (error) resolve({ ok: false, message: 'Não consegui abrir ' + appInfo.label + '. Verifique se está instalado.' });
       else resolve({ ok: true, message: appInfo.label + ' aberto.' });
