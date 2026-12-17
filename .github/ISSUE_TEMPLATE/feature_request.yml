@@ -1,0 +1,28 @@
+name: Sugerir melhoria
+description: Proponha uma melhoria para o JARVIS
+title: "[Melhoria]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema deseja resolver?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Como a melhoria deveria funcionar?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Verificação
+      options:
+        - label: Não incluí credenciais nem dados pessoais.
+          required: true
