@@ -23,7 +23,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
-    "electron": "45.8.1",
+    "electron": "45.8.2",
     "electron-builder": "26.18.1"
   },
   "build": {
